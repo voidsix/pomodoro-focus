@@ -1300,3 +1300,19 @@ body.zen .lounge-pill { display: none; }
 .streak-btn.lit b { color: #ffd2a1; }
 .streak-btn.risk svg.flame { color: #e8a25c; opacity: .8; }
 .streak-btn:not(.lit):not(.risk) svg.flame { opacity: .5; }
+
+/* ---------- Compu: columnas para todos los estilos (plan a la izquierda, reloj al centro, recursos a la derecha) ---------- */
+@media (min-width: 960px) {
+  body:not(.zen) main {
+    display: grid; grid-template-columns: minmax(380px, 40%) minmax(0, 1fr); align-items: start;
+    gap: 24px; width: min(1760px, calc(100% - 32px)); margin: 0 auto;
+  }
+  body:not(.zen) #plan-sec { grid-column: 1; grid-row: 1; width: 100%; margin: 16px 0;
+    background: color-mix(in srgb, var(--surface) 84%, transparent); backdrop-filter: blur(12px); }
+  body:not(.zen) .hero { grid-column: 2; grid-row: 1; position: sticky; top: 16px;
+    min-height: calc(100dvh - 110px); align-content: center; padding-top: 18px; background: transparent; }
+}
+@media (min-width: 1240px) {
+  body:not(.zen) main { grid-template-columns: minmax(340px, 30%) minmax(420px, 1fr) minmax(280px, 24%); }
+  body:not(.zen) .desk-rail { display: grid; gap: 16px; grid-column: 3; grid-row: 1; position: sticky; top: 16px; margin: 16px 0; }
+}
