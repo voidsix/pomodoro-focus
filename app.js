@@ -1568,25 +1568,38 @@
   // Panel de temas de la materia: un cuadradito por tema, agrupados por unidad. Tocás uno y ves qué tema es.
   const mapSel = new Map(); // materia → tema elegido en el panel
   const lvOf = (t) => t.level || (t.done ? 'ok' : 'new');
+  // Vista compacta (todos los cuadraditos juntos) o por unidad; se recuerda por materia
+  const panelByUnit = new Set(store.get('panel-units', []));
   function topicPanel(s, all) {
     const units = [];
     all.forEach((t, i) => { const u = t.unit || 'Temas'; let g = units.find((x) => x.u === u); if (!g) units.push(g = { u, ts: [] }); g.ts.push({ t, i }); });
     const selId = mapSel.get(s.id); const sel = all.find((t) => t.id === selId);
     const ev = nextEval(s), outOf = (u) => ev && ev.units && ev.units.length && !ev.units.includes(u);
-    const rows = units.map((g, k) => `<div class="tp-row${outOf(g.u) ? ' tp-out' : ''}" data-u="${k}" ${outOf(g.u) ? `title="No entra en el ${esc(ev.name)}"` : ''}><span class="tp-unit" title="${esc(g.u)}">${units.length > 1 ? (k + 1) + '. ' : ''}${esc(g.u)}</span>
-        <div class="tp-cells">${g.ts.map(({ t, i }) => `<button class="tp-cell lv-${lvOf(t)}${t.id === selId ? ' sel' : ''}" data-map="${s.id}|${t.id}" title="${esc(t.name)}" aria-label="Tema ${i + 1}: ${esc(t.name)} · ${t.level ? LEVELS[t.level] : t.done ? 'Listo' : 'Sin ver'}">${i + 1}</button>`).join('')}</div></div>`).join('');
+    const byUnit = panelByUnit.has(s.id) && units.length > 1;
+    const cell = ({ t, i }) => `<button class="tp-cell lv-${lvOf(t)}${t.id === selId ? ' sel' : ''}${outOf(t.unit || 'Temas') ? ' out' : ''}" data-map="${s.id}|${t.id}" title="${esc(t.name)}" aria-label="Tema ${i + 1}: ${esc(t.name)} · ${t.level ? LEVELS[t.level] : t.done ? 'Listo' : 'Sin ver'}">${byUnit ? i + 1 : ''}</button>`;
     const detail = sel ? `<div class="tp-detail">
         <small>${esc(sel.unit || 'Tema')}</small>
         <b>${esc(sel.name)}</b>
         <span class="tp-meta">${sel.pomos ? sel.pomos + ' pomodoro' + (sel.pomos > 1 ? 's' : '') : 'Todavía sin pomodoros'}</span>
         <div class="tp-lv">${['ok', 'meh', 'hard'].map((lv) => `<button class="lv-${lv}${sel.level === lv ? ' on' : ''}" data-setlv="${s.id}|${sel.id}|${lv}"><i></i>${LEVELS[lv]}</button>`).join('')}</div>
         <button class="add sm" data-study="${s.id}|${sel.id}">Estudiar este tema</button>
-      </div>` : '<p class="tp-hint">Tocá un cuadradito para ver qué tema es.</p>';
-    // El detalle aparece justo debajo de la fila (unidad) del tema que tocaste
-    const k = sel ? units.findIndex((g) => g.ts.some(({ t }) => t.id === sel.id)) : -1;
-    const parts = rows.split('<div class="tp-row" data-u=');
-    const out = sel ? parts.map((p, i) => (i === 0 ? p : '<div class="tp-row" data-u=' + p) + (i - 1 === k ? detail : '')).join('') : rows + detail;
-    return `<div class="topic-panel"><span class="tp-title">Panel de temas de la materia</span>${out}</div>`;
+      </div>` : '';
+    let body;
+    if (byUnit) {
+      // Una fila por unidad; el detalle aparece justo debajo de la fila del tema que tocaste
+      body = units.map((g, k) => `<div class="tp-row${outOf(g.u) ? ' tp-out' : ''}" ${outOf(g.u) ? `title="No entra en el ${esc(ev.name)}"` : ''}><span class="tp-unit" title="${esc(g.u)}">${k + 1}. ${esc(g.u)}</span>
+          <div class="tp-cells">${g.ts.map(cell).join('')}</div></div>${sel && g.ts.some(({ t }) => t.id === sel.id) ? detail : ''}`).join('');
+    } else {
+      // Compacto: todos los temas en un solo bloque, con un pequeño espacio entre unidades
+      body = `<div class="tp-flat">${units.map((g) => g.ts.map(cell).join('')).join('<i class="tp-gap" aria-hidden="true"></i>')}</div>${detail}`;
+    }
+    const done = all.filter((t) => t.done).length;
+    return `<div class="topic-panel${byUnit ? ' by-unit' : ''}">
+      <div class="tp-head"><span class="tp-title">Temas · ${done}/${all.length}</span>
+        ${units.length > 1 ? `<button type="button" class="link tp-toggle" data-panel-view="${s.id}">${byUnit ? 'Ver compacto' : 'Ver por unidad'}</button>` : ''}</div>
+      ${body}
+      ${sel ? '' : '<p class="tp-hint">Tocá un cuadradito para ver qué tema es.</p>'}
+    </div>`;
   }
   // "¿Cómo te fue?" al terminar un pomodoro de un tema: así Foco sabe qué repasar
   function askRate(ref) {
@@ -1711,6 +1724,8 @@
       if (c) { const keep = el.subDate.value; el.subDate.value = ''; addFromCatalog(c, [Number(i)], { scroll: false }); el.subDate.value = keep; }
       return;
     }
+    const pv = e.target.closest('[data-panel-view]');
+    if (pv) { const id = pv.dataset.panelView; panelByUnit.has(id) ? panelByUnit.delete(id) : panelByUnit.add(id); store.set('panel-units', [...panelByUnit]); renderPlan(); return; }
     const mp = e.target.closest('[data-map]');
     if (mp) { const [sid, tid] = mp.dataset.map.split('|'); mapSel.get(sid) === tid ? mapSel.delete(sid) : mapSel.set(sid, tid); renderPlan(); return; }
     const sl = e.target.closest('[data-setlv]');
