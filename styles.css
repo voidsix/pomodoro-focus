@@ -1520,3 +1520,21 @@ h3 { text-transform: none; letter-spacing: -.01em; font-size: 16px; color: var(-
 .ex-note { margin: 0 0 10px; padding: 10px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
 .ex-note summary { cursor: pointer; font-weight: 700; font-size: 14px; }
 .ex-note p { margin: 8px 0 0; white-space: pre-wrap; font-size: 14.5px; line-height: 1.55; }
+
+/* ---------- Objetivo semanal ---------- */
+.week-goal { display: grid; gap: 8px; margin: 0 0 16px; padding: 14px 16px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--border); }
+.week-goal:empty { display: none; }
+.week-goal .hint { margin: 0; font-size: 14px; }
+.wg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wg-head b { font-size: 15px; }
+.wg-head .link { font-size: 13px; }
+.wg-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.wg-num { color: var(--muted); font-size: 15px; }
+.wg-num b { color: var(--text); font-size: 26px; letter-spacing: -.02em; }
+.wg-hint { color: var(--muted); font-size: 13px; }
+.wg-bar { height: 8px; }
+.wg-bar.done i { background: linear-gradient(90deg, var(--lv-ok), var(--accent)) !important; }
+.wg-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.wg-opts .chip-sm.on { color: var(--bg); background: var(--accent); border-color: transparent; }
+.week-goal.compact { margin: 12px 0 0; padding: 12px; background: transparent; }
+.week-goal.compact .wg-num b { font-size: 20px; }

@@ -173,7 +173,7 @@
     if (!quiet) alertDone(wasFocus ? '¡Pomodoro completo! Tomate un descanso.' : 'Fin del descanso. A enfocarse.');
     mode = next; bonus = 0; remaining = total();
     persist(); render(); renderStats();
-    if (wasFocus && !quiet) celebrateStreak();
+    if (wasFocus && !quiet) { celebrateStreak(); celebrateGoal(); }
     if (wasFocus && !quiet) setTimeout(() => window.__focoInstall && !document.querySelector('.rate') && offerInstall(), 9000);
     document.body.classList.add('done');
     setTimeout(() => document.body.classList.remove('done'), 2000);
@@ -1980,6 +1980,7 @@
     const top = Math.max(1, ...rows.map((r) => r[1]));
     const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`);
     renderByTopic();
+    renderGoal();
     el.bySubject.innerHTML = rows.length
       ? rows.map(([id, m]) => {
           const s = subById(id), c = subColor(id);
@@ -2730,6 +2731,42 @@
     count(); setTimeout(() => ta.focus(), 150);
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-note]'); if (b) openNote(b.dataset.note); });
+
+  // ---------- Objetivo semanal ----------
+  // "Esta semana: 20 pomodoros". La semana arranca el lunes. Se festeja al cumplirlo.
+  function weekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
+  const weekCount = () => { const w = weekStart(); return log.filter((x) => x.ts >= w).length; };
+  let goalEdit = false;
+  function renderGoal() {
+    const goal = settings.weekGoal || 0, n = weekCount();
+    const left = Math.max(0, 7 - ((new Date().getDay() + 6) % 7)); // días que quedan, contando hoy
+    document.querySelectorAll('[data-goal-box]').forEach((box) => {
+      const compact = box.classList.contains('compact');
+      if (!goal || goalEdit) {
+        if (compact) { box.innerHTML = goal ? '' : '<button class="link" data-open-tab="progreso">+ Poné un objetivo semanal</button>'; return; }
+        box.innerHTML = `<div class="wg-head"><b>Objetivo semanal</b>${goal ? '<button class="link" data-goal-cancel>Cancelar</button>' : ''}</div>
+          <p class="hint">¿Cuántos pomodoros querés hacer por semana? Con un objetivo chico y constante se avanza más que con maratones.</p>
+          <div class="wg-opts">${[10, 15, 20, 30, 40].map((v) => `<button class="chip-sm${v === goal ? ' on' : ''}" data-goal="${v}">${v}</button>`).join('')}
+            ${goal ? '<button class="chip-sm" data-goal="0">Sin objetivo</button>' : ''}</div>`;
+        return;
+      }
+      const pct = Math.min(100, Math.round((n / goal) * 100)), done = n >= goal;
+      const need = Math.max(0, goal - n), perDay = left ? Math.ceil(need / left) : need;
+      box.innerHTML = `<div class="wg-head"><b>${done ? '🎯 ¡Objetivo cumplido!' : 'Esta semana'}</b>${compact ? '' : '<button class="link" data-goal-edit>Cambiar</button>'}</div>
+        <div class="wg-row"><span class="wg-num"><b>${n}</b> / ${goal}</span><span class="wg-hint">${done ? `${n - goal ? `+${n - goal} extra` : 'justo'} 💪` : `${need} más · ~${perDay} por día`}</span></div>
+        <span class="track-h wg-bar${done ? ' done' : ''}"><i style="width:${pct}%"></i></span>`;
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-goal]');
+    if (g) { settings.weekGoal = Number(g.dataset.goal) || 0; store.set('settings', settings); goalEdit = false; renderGoal(); return; }
+    if (e.target.closest('[data-goal-edit]')) { goalEdit = true; renderGoal(); return; }
+    if (e.target.closest('[data-goal-cancel]')) { goalEdit = false; renderGoal(); }
+  });
+  function celebrateGoal() {
+    const goal = settings.weekGoal || 0; if (!goal || weekCount() !== goal) return;
+    setTimeout(() => toast(`🎯 ¡Cumpliste tu objetivo de ${goal} pomodoros esta semana!`, 'fire'), 1800);
+  }
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {
     if (saved.endAt > Date.now()) { remaining = saved.endAt - Date.now(); start(); }
