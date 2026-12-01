@@ -1470,3 +1470,25 @@ h3 { text-transform: none; letter-spacing: -.01em; font-size: 16px; color: var(-
 @keyframes fc-flip { from { transform: rotateX(70deg); opacity: .4; } }
 .fc-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .fc-grade button { min-height: 50px; }
+
+/* ---------- Estadísticas por tema ---------- */
+.by-topic { display: grid; gap: 12px; }
+.bt-subs { display: flex; flex-wrap: wrap; gap: 6px; }
+.bt-subs .chip-sm.on { color: var(--bg); background: var(--accent); border-color: transparent; }
+.bt-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bt-sum div { display: grid; gap: 2px; padding: 12px 10px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.bt-sum b { font-size: 20px; letter-spacing: -.02em; }
+.bt-sum span { color: var(--muted); font-size: 12.5px; }
+.bt-over { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--lv-hard) 35%, transparent); background: color-mix(in srgb, var(--lv-hard) 7%, transparent); }
+.bt-over > b { font-size: 14.5px; }
+.bt-over > span { color: var(--muted); font-size: 13px; }
+.bt-over-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; font-size: 14px; }
+.bt-over-row i, .bt-name i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.bt-over-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-over-row em { font-style: normal; color: var(--muted); font-size: 12.5px; }
+.bt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bt-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+.bt-name { display: flex; align-items: center; gap: 8px; font-size: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bt-list em { font-style: normal; color: var(--muted); font-size: 13px; }
+.bt-list .track-h { grid-column: 1 / -1; }
+.bt-more { justify-self: start; font-size: 13.5px; }

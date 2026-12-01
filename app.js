@@ -1581,7 +1581,7 @@
     const detail = sel ? `<div class="tp-detail">
         <small>${esc(sel.unit || 'Tema')}</small>
         <b>${esc(sel.name)}</b>
-        <span class="tp-meta">${sel.pomos ? sel.pomos + ' pomodoro' + (sel.pomos > 1 ? 's' : '') : 'Todavía sin pomodoros'}</span>
+        <span class="tp-meta">${sel.pomos ? `${sel.pomos} pomodoro${sel.pomos > 1 ? 's' : ''} · ${fmtMin(topicMinutes(s, sel))}` : 'Todavía sin pomodoros'}</span>
         <div class="tp-lv">${['ok', 'meh', 'hard'].map((lv) => `<button class="lv-${lv}${sel.level === lv ? ' on' : ''}" data-setlv="${s.id}|${sel.id}|${lv}"><i></i>${LEVELS[lv]}</button>`).join('')}</div>
         <div class="tp-actions"><button class="add sm" data-study="${s.id}|${sel.id}">Estudiar este tema</button><button class="ghost sm" data-fc="${s.id}|${sel.id}">Flashcards${(sel.cards || []).length ? ` · ${sel.cards.length}` : ""}</button></div>
       </div>` : '';
@@ -1977,6 +1977,7 @@
     const rows = Object.entries(per).sort((a, b) => b[1] - a[1]);
     const top = Math.max(1, ...rows.map((r) => r[1]));
     const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`);
+    renderByTopic();
     el.bySubject.innerHTML = rows.length
       ? rows.map(([id, m]) => {
           const s = subById(id), c = subColor(id);
@@ -2594,6 +2595,46 @@
     const b = e.target.closest('[data-fc]'); if (b) { openCards(b.dataset.fc); return; }
     const rv = e.target.closest('[data-fc-review]');
     if (rv) { const s = subById(rv.dataset.fcReview); if (s) reviewCards(dueOf(s), s.name); }
+  });
+
+  // ---------- Estadísticas por tema ----------
+  // Cuánto tiempo le dedicaste a cada tema y cuáles te llevan más pomodoros de lo previsto.
+  const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`);
+  function topicMinutes(s, t) {
+    let m = 0; for (const x of log) if (x.topic === t.id && x.sub === s.id) m += x.min || 0;
+    return m || (t.pomos || 0) * (settings.focus || 25); // pomodoros viejos sin registro de tema
+  }
+  let byTopicSub = '', byTopicAll = false;
+  function renderByTopic() {
+    const box = $('#by-topic'); if (!box) return;
+    const withTopics = subjects.filter((x) => topicsOf(x).some((t) => t.pomos));
+    if (!withTopics.length) { box.innerHTML = '<p class="hint">Cuando estudies un tema con «Estudiar» (o lo elijas debajo del reloj), acá vas a ver cuánto tiempo le dedicaste y cuáles te cuestan más.</p>'; return; }
+    if (!withTopics.some((x) => x.id === byTopicSub)) byTopicSub = (withTopics.find((x) => x.id === currentSub) || withTopics[0]).id;
+    const s = subById(byTopicSub), per = perTopicOf(s);
+    const rows = topicsOf(s).filter((t) => t.pomos).map((t) => ({ t, m: topicMinutes(s, t) })).sort((a, b) => b.m - a.m);
+    const total = rows.reduce((n, x) => n + x.m, 0), pomos = rows.reduce((n, x) => n + x.t.pomos, 0);
+    const avg = pomos / rows.length;
+    const over = rows.filter((x) => x.t.pomos > per * 1.5 || (x.t.level === 'hard' && x.t.pomos >= per)).slice(0, 4);
+    const max = Math.max(1, ...rows.map((x) => x.m));
+    const shown = byTopicAll ? rows : rows.slice(0, 6);
+    const LVC = { ok: 'var(--lv-ok)', meh: 'var(--lv-meh)', hard: 'var(--lv-hard)' };
+    box.innerHTML = `
+      ${withTopics.length > 1 ? `<div class="bt-subs" role="group" aria-label="Materia">${withTopics.map((x) => `<button class="chip-sm${x.id === s.id ? ' on' : ''}" data-bt-sub="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+      <div class="bt-sum">
+        <div><b>${fmtMin(total)}</b><span>en ${esc(s.name)}</span></div>
+        <div><b>${rows.length}</b><span>temas estudiados</span></div>
+        <div><b>${avg.toFixed(1).replace('.', ',')}</b><span>pomos por tema</span></div>
+      </div>
+      ${over.length ? `<div class="bt-over"><b>Te llevan más de lo previsto</b><span>Planeaste ${per} pomodoros por tema. Estos necesitaron más: dales un repaso extra o armales flashcards.</span>
+        ${over.map(({ t }) => `<div class="bt-over-row"><i style="background:${LVC[t.level] || 'var(--lv-new)'}"></i><span>${esc(t.name)}</span><em>${t.pomos} pomos</em><button class="link" data-fc="${s.id}|${t.id}">Flashcards</button></div>`).join('')}</div>` : ''}
+      <ul class="bt-list">${shown.map(({ t, m }) => `<li>
+        <span class="bt-name"><i style="background:${LVC[t.level] || 'var(--lv-new)'}"></i>${esc(t.name)}</span><em>${fmtMin(m)}</em>
+        <span class="track-h"><i style="width:${(m / max) * 100}%;background:${LVC[t.level] || 'var(--accent)'}"></i></span></li>`).join('')}</ul>
+      ${rows.length > 6 ? `<button class="link bt-more" data-bt-all>${byTopicAll ? 'Ver menos' : `Ver los ${rows.length} temas`}</button>` : ''}`;
+  }
+  $('#by-topic').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bt-sub]'); if (b) { byTopicSub = b.dataset.btSub; byTopicAll = false; renderByTopic(); return; }
+    if (e.target.closest('[data-bt-all]')) { byTopicAll = !byTopicAll; renderByTopic(); }
   });
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {
