@@ -1470,6 +1470,7 @@
             <span class="dot" style="background:${color}"></span>
             <div class="plan-title"><b>${esc(s.name)}</b><small>${when}</small></div>
             <em class="st ${cls}">${label}</em>
+            <button class="share-mini" data-share="${s.id}" title="Compartir en historias" aria-label="Compartir tu avance en ${esc(s.name)}"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
           </header>
           ${todayLine}
           ${p.total ? `<div class="plan-progress"><span class="track-h"><i style="width:${pct}%;background:${color}"></i></span><small>${p.total - p.left} de ${p.total} temas listos</small></div>` : ''}
@@ -2270,6 +2271,104 @@
       navigator.serviceWorker?.getRegistration().then((reg) => reg ? reg.showNotification('Foco', { body: msg, icon: 'icon-192.png', tag: 'foco-remind' }) : new Notification('Foco', { body: msg })).catch(() => {});
     }
   }, 30000);
+
+  // ---------- Tarjeta para compartir en historias ----------
+  // Imagen 1080×1920 con la racha, el avance de una materia y su mapa de temas. Publicidad gratis entre compañeros.
+  function shareData(subId) {
+    const byDay = {}; for (const x of log) { const k = dayKey(x.ts); (byDay[k] ||= { n: 0, min: 0 }); byDay[k].n++; byDay[k].min += x.min; }
+    const { streak } = streakOf(byDay);
+    const today = byDay[dayKey(Date.now())] || { n: 0, min: 0 };
+    const s = subById(subId) || subById(currentSub) || subjects.find((x) => topicsOf(x).length) || null;
+    return { streak, today, s };
+  }
+  async function makeShareImage(subId) {
+    const { streak, today, s } = shareData(subId);
+    const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const css = getComputedStyle(document.body);
+    const v = (n, d) => (css.getPropertyValue(n) || '').trim() || d;
+    const bg = v('--bg', '#04141a'), a1 = v('--a1', '#1fcab5'), a2 = v('--a2', '#2a9fd8'), text = v('--text', '#e9f7f6'), muted = v('--muted', '#a3c5c6'), surf = v('--surface', '#0a2027');
+    try { await document.fonts.load('800 80px Manrope'); await document.fonts.load('600 40px Manrope'); } catch {}
+    const F = (w, px) => `${w} ${px}px Manrope, system-ui, sans-serif`;
+    const rr = (x, y, w, hh, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    // Fondo
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    let grd = g.createRadialGradient(W / 2, 360, 40, W / 2, 360, 1000); grd.addColorStop(0, a1 + '55'); grd.addColorStop(1, bg + '00');
+    g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    // Marca
+    g.lineWidth = 16; g.lineCap = 'round';
+    const lg = g.createLinearGradient(380, 120, 480, 220); lg.addColorStop(0, a1); lg.addColorStop(1, a2);
+    g.strokeStyle = lg; g.beginPath(); g.arc(W / 2 - 92, 180, 34, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = text; g.font = F(800, 76); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Foco', W / 2 - 40, 184);
+    // Racha
+    g.textAlign = 'center';
+    g.font = F(800, 210); g.fillText(String(streak), W / 2, 430);
+    g.font = F(700, 52); g.fillStyle = '#ffb067';
+    g.fillText(streak === 1 ? '🔥 día seguido estudiando' : '🔥 días seguidos estudiando', W / 2, 580);
+    g.fillStyle = muted; g.font = F(600, 38);
+    g.fillText(today.n ? `Hoy: ${today.n} pomodoro${today.n > 1 ? 's' : ''} · ${today.min} min de foco` : 'Hoy también voy por más', W / 2, 650);
+    // Materia
+    let y = 760;
+    if (s) {
+      const all = topicsOf(s), done = all.filter((t) => t.done).length, pct = all.length ? Math.round((done / all.length) * 100) : 0;
+      const d = daysUntil(s.exam);
+      // Medidas del mapa antes de dibujar, para que la tarjeta crezca según la cantidad de temas
+      const n = Math.min(all.length, 120), cols = Math.min(12, Math.ceil(Math.sqrt(n * 2.2))) || 1, gap = 14;
+      const cell = Math.min(62, Math.floor((W - 280 - gap * (cols - 1)) / cols));
+      const cardH = all.length ? 430 + Math.ceil(n / cols) * (cell + gap) + 90 : 360;
+      g.fillStyle = surf + 'dd'; rr(80, y, W - 160, cardH, 48); g.fill();
+      g.strokeStyle = a1 + '44'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = text; g.font = F(800, 64); g.textAlign = 'left';
+      let name = s.name; while (g.measureText(name).width > W - 280 && name.length > 4) name = name.slice(0, -2);
+      if (name !== s.name) name += '…';
+      g.fillText(name, 140, y + 100);
+      g.fillStyle = muted; g.font = F(600, 38);
+      g.fillText(d === null || d < 0 ? 'Preparando la materia' : d === 0 ? '¡Hoy es el final!' : d === 1 ? 'El final es mañana' : `Faltan ${d} días para el final`, 140, y + 170);
+      if (all.length) {
+        g.fillStyle = text; g.font = F(800, 120); g.fillText(pct + '%', 140, y + 300); const pw = g.measureText(pct + '%').width;
+        g.fillStyle = muted; g.font = F(600, 38); g.fillText(`${done} de ${all.length} temas listos`, 140 + pw + 30, y + 300);
+        // barra
+        g.fillStyle = '#ffffff1a'; rr(140, y + 350, W - 280, 26, 13); g.fill();
+        const bw = Math.max(26, (W - 280) * pct / 100); const bg2 = g.createLinearGradient(140, 0, 140 + bw, 0); bg2.addColorStop(0, a1); bg2.addColorStop(1, a2);
+        g.fillStyle = bg2; rr(140, y + 350, bw, 26, 13); g.fill();
+        // mapa de temas
+        const LV = { ok: '#4fd18b', meh: '#e8c170', hard: '#f08a5d', new: '#ffffff26' };
+        let mx = 140, my = y + 430;
+        all.slice(0, n).forEach((t, i) => {
+          const cx = mx + (i % cols) * (cell + gap), cy = my + Math.floor(i / cols) * (cell + gap);
+          g.fillStyle = LV[t.level || (t.done ? 'ok' : 'new')]; rr(cx, cy, cell, cell, 12); g.fill();
+        });
+        const rows = Math.ceil(n / cols), ly = my + rows * (cell + gap) + 30;
+        g.font = F(600, 30); let lx = 140;
+        for (const [k, lab] of [['ok', 'Lo tengo'], ['meh', 'Más o menos'], ['hard', 'Me cuesta']]) {
+          g.fillStyle = LV[k]; rr(lx, ly - 14, 26, 26, 7); g.fill();
+          g.fillStyle = muted; g.fillText(lab, lx + 38, ly); lx += 38 + g.measureText(lab).width + 40;
+        }
+      }
+      y += cardH;
+    }
+    // Pie
+    g.textAlign = 'center'; g.fillStyle = text; g.font = F(800, 50);
+    g.fillText('Estudio con Foco', W / 2, H - 230);
+    g.fillStyle = a1; g.font = F(800, 46); g.fillText('focoestudio.app', W / 2, H - 160);
+    g.fillStyle = muted; g.font = F(600, 32); g.fillText('Gratis · plan, programa oficial y repaso', W / 2, H - 105);
+    return new Promise((res) => c.toBlob((bl) => res(bl), 'image/png'));
+  }
+  async function shareProgress(subId) {
+    const blob = await makeShareImage(subId); if (!blob) return;
+    const file = new File([blob], 'mi-progreso-foco.png', { type: 'image/png' });
+    const text = 'Estudio con Foco 🔥 focoestudio.app';
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    // Compu o navegador sin "compartir": se descarga la imagen
+    const url = URL.createObjectURL(blob); const link = document.createElement('a');
+    link.href = url; link.download = 'mi-progreso-foco.png'; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('Se descargó tu imagen: subila a tu historia y etiquetá a tus compañeros 📲');
+  }
+  window.__focoShareImage = makeShareImage;
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-share]'); if (b) { e.preventDefault(); shareProgress(b.dataset.share || ''); } });
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {
     if (saved.endAt > Date.now()) { remaining = saved.endAt - Date.now(); start(); }

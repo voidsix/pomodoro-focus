@@ -1334,3 +1334,9 @@ body.zen .lounge-pill { display: none; }
 .remind-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .remind-btns a.add { display: inline-flex; align-items: center; text-decoration: none; }
 .remind-note { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+/* ---------- Compartir en historias ---------- */
+.share-btn { margin: 18px 0 4px; }
+.share-mini { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin-left: 6px; border-radius: 10px; color: var(--muted); }
+.share-mini:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.share-mini svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
