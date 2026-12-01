@@ -1378,7 +1378,8 @@
     if (!left) return weak.length ? { ...base, kind: 'review', target: Math.ceil(weak.length / Math.max(1, d)) } : { ...base, kind: 'ready', target: 0 };
     const studyDays = d >= 3 ? d - 1 : d;
     // Cada tema flojo suma un pomodoro de repaso
-    const target = Math.ceil((left * perTopicOf(s) + weak.length) / studyDays);
+    // Tope de 12 por día: más que eso no es realista (la víspera conviene el modo examen)
+    const target = Math.min(12, Math.ceil((left * perTopicOf(s) + weak.length) / studyDays));
     const kind = target <= 6 ? 'ok' : target <= 10 ? 'warn' : 'bad';
     return { ...base, kind, target, studyDays };
   }
@@ -1540,10 +1541,11 @@
           ${todayLine}
           ${p.total ? `<div class="plan-progress"><span class="track-h"><i style="width:${pct}%;background:${color}"></i></span><small>${p.allDone} de ${p.total} temas listos</small></div>` : ''}
           ${next}
+          ${examBanner(s, p)}
           ${fcDueLine(s)}
           ${all.length ? `${topicPanel(s, all)}
             <div class="map-legend"><span class="lv-ok">Lo tengo</span><span class="lv-meh">Más o menos</span><span class="lv-hard">Me cuesta</span><span class="lv-new">Sin ver</span><button class="link" data-how>¿Cómo funciona?</button></div>` : ''}
-          ${p.weak.length && p.kind !== 'past' ? `<div class="review"><span>Para repasar · ${p.weak.length}</span>${p.weak.slice(0, 5).map((t) => `<div class="review-row"><i class="lv-${t.level}"></i><b>${esc(t.name)}</b><button class="chip-sm" data-study="${s.id}|${t.id}">Repasar</button></div>`).join('')}</div>` : ''}
+          ${p.weak.length && p.kind !== 'past' ? `<div class="review"><div class="review-head"><span>Para repasar · ${p.weak.length}</span><button class="link" data-exam="${s.id}">Repaso express</button></div>${p.weak.slice(0, 5).map((t) => `<div class="review-row"><i class="lv-${t.level}"></i><b>${esc(t.name)}</b><button class="chip-sm" data-study="${s.id}|${t.id}">Repasar</button></div>`).join('')}</div>` : ''}
           <details ${open ? 'open' : ''} data-details="${s.id}">
             <summary>Editar temas y ajustes</summary>
             <ul class="topics">${topics || '<li class="empty">Sin temas todavía.</li>'}</ul>
@@ -2636,6 +2638,63 @@
     const b = e.target.closest('[data-bt-sub]'); if (b) { byTopicSub = b.dataset.btSub; byTopicAll = false; renderByTopic(); return; }
     if (e.target.closest('[data-bt-all]')) { byTopicAll = !byTopicAll; renderByTopic(); }
   });
+
+  // ---------- Modo examen: repaso express ----------
+  // La víspera (o el día) de un parcial/final: pasás por cada tema flojo con 5 minutos cada uno y decidís si ya lo tenés.
+  function examBanner(s, p) {
+    if (!p.ev || p.d === null || p.d < 0 || p.d > 1) return '';
+    const n = p.weak.length, cards = dueOf(s).length;
+    const when = p.d === 0 ? 'Hoy' : 'Mañana', name = p.ev.final ? 'el final' : 'el ' + esc(p.ev.name);
+    return `<div class="exam-banner"><div><b>${when} es ${name}</b><span>${n ? `Repasá tus ${n} tema${n > 1 ? 's' : ''} flojo${n > 1 ? 's' : ''}: 5 minutos cada uno.` : cards ? 'No tenés temas flojos 🎉 Repasá tus flashcards.' : 'Tenés todo listo. Descansá bien 💪'}</span></div>
+      ${n ? `<button class="add sm" data-exam="${s.id}">Modo examen</button>` : cards ? `<button class="add sm" data-fc-review="${s.id}">Flashcards</button>` : ''}</div>`;
+  }
+  function examMode(sid) {
+    const s = subById(sid); if (!s) return;
+    const p = planFor(s), list = p.weak.slice();
+    if (!list.length) { toast('No tenés temas flojos para repasar 🎉'); return; }
+    let i = 0, secs = 300, tick = null, fixed = 0;
+    const ui = fcSheet('', 'Modo examen');
+    const stop = () => { clearInterval(tick); tick = null; };
+    const mmss = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+    const draw = () => {
+      if (i >= list.length) {
+        stop();
+        const cards = dueOf(s).length;
+        ui.box.innerHTML = `<button class="sheet-x" data-fc-close aria-label="Cerrar">×</button>
+          <span class="cat-badge">Modo examen</span><h2>¡Repaso terminado!</h2>
+          <p class="sheet-sub">Repasaste ${list.length} tema${list.length > 1 ? 's' : ''} y ${fixed} ya ${fixed === 1 ? 'quedó' : 'quedaron'} en verde. ${p.d === 1 ? 'Dormí bien esta noche: el descanso fija lo que estudiaste.' : '¡Éxitos!'}</p>
+          <div class="sheet-actions">${cards ? `<button class="ghost" data-fc-review="${s.id}" data-fc-close>Repasar ${cards} flashcard${cards > 1 ? 's' : ''}</button>` : ''}<button class="add" data-fc-close>Listo</button></div>`;
+        return;
+      }
+      const t = list[i], nc = (t.cards || []).length;
+      ui.box.innerHTML = `<button class="sheet-x" data-fc-close aria-label="Cerrar">×</button>
+        <div class="fc-top"><span class="cat-badge">Modo examen · ${esc(p.ev ? (p.ev.final ? 'Final' : p.ev.name) : s.name)}</span><small>${i + 1} / ${list.length}</small></div>
+        <span class="track-h fc-prog"><i style="width:${(i / list.length) * 100}%"></i></span>
+        <div class="ex-topic"><small>${esc(t.unit || s.name)}</small><b>${esc(t.name)}</b>
+          <span class="ex-lv lv-${t.level}"><i></i>${LEVELS[t.level]}${t.pomos ? ` · ${t.pomos} pomos` : ''}</span></div>
+        <div class="ex-timer"><b>${mmss(secs)}</b><button class="ghost sm" data-ex-timer>${tick ? 'Pausar' : secs < 300 ? 'Seguir' : 'Empezar 5 min'}</button></div>
+        <p class="ex-tip">Repasalo en voz alta o en una hoja, sin mirar: qué es, una fórmula o ejemplo clave y un error típico.${nc ? ' Después, pasá por sus flashcards.' : ''}</p>
+        ${nc ? `<button class="link" data-ex-cards="${t.id}">Ver sus ${nc} flashcard${nc > 1 ? 's' : ''}</button>` : ''}
+        <div class="fc-grade"><button class="ghost" data-ex-next="keep">Sigue flojo</button><button class="add" data-ex-next="ok">Ya lo tengo</button></div>`;
+    };
+    ui.box.addEventListener('click', (e) => {
+      if (e.target.closest('[data-ex-timer]')) {
+        if (tick) stop();
+        else tick = setInterval(() => { secs = Math.max(0, secs - 1); const b = ui.box.querySelector('.ex-timer b'); if (b) b.textContent = mmss(secs); if (!secs) { stop(); playAlarm?.(settings.alarm); draw(); } }, 1000);
+        draw(); return;
+      }
+      const c = e.target.closest('[data-ex-cards]');
+      if (c) { const t = list[i]; const cs = (t.cards || []).map((x) => ({ t, c: x })); stop(); ui.close(); reviewCards(cs, t.name); return; }
+      const nx = e.target.closest('[data-ex-next]'); if (!nx) return;
+      const t = list[i];
+      if (nx.dataset.exNext === 'ok') { t.level = 'ok'; t.done = true; t.rated = Date.now(); fixed++; saveSubjects(); }
+      stop(); secs = 300; i++; draw();
+    });
+    const obs = new MutationObserver(() => { if (!ui.wrap.isConnected) { stop(); obs.disconnect(); } });
+    obs.observe(document.body, { childList: true });
+    draw();
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-exam]'); if (b) examMode(b.dataset.exam); });
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {
     if (saved.endAt > Date.now()) { remaining = saved.endAt - Date.now(); start(); }
