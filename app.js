@@ -1540,6 +1540,7 @@
           ${todayLine}
           ${p.total ? `<div class="plan-progress"><span class="track-h"><i style="width:${pct}%;background:${color}"></i></span><small>${p.allDone} de ${p.total} temas listos</small></div>` : ''}
           ${next}
+          ${fcDueLine(s)}
           ${all.length ? `${topicPanel(s, all)}
             <div class="map-legend"><span class="lv-ok">Lo tengo</span><span class="lv-meh">Más o menos</span><span class="lv-hard">Me cuesta</span><span class="lv-new">Sin ver</span><button class="link" data-how>¿Cómo funciona?</button></div>` : ''}
           ${p.weak.length && p.kind !== 'past' ? `<div class="review"><span>Para repasar · ${p.weak.length}</span>${p.weak.slice(0, 5).map((t) => `<div class="review-row"><i class="lv-${t.level}"></i><b>${esc(t.name)}</b><button class="chip-sm" data-study="${s.id}|${t.id}">Repasar</button></div>`).join('')}</div>` : ''}
@@ -1582,7 +1583,7 @@
         <b>${esc(sel.name)}</b>
         <span class="tp-meta">${sel.pomos ? sel.pomos + ' pomodoro' + (sel.pomos > 1 ? 's' : '') : 'Todavía sin pomodoros'}</span>
         <div class="tp-lv">${['ok', 'meh', 'hard'].map((lv) => `<button class="lv-${lv}${sel.level === lv ? ' on' : ''}" data-setlv="${s.id}|${sel.id}|${lv}"><i></i>${LEVELS[lv]}</button>`).join('')}</div>
-        <button class="add sm" data-study="${s.id}|${sel.id}">Estudiar este tema</button>
+        <div class="tp-actions"><button class="add sm" data-study="${s.id}|${sel.id}">Estudiar este tema</button><button class="ghost sm" data-fc="${s.id}|${sel.id}">Flashcards${(sel.cards || []).length ? ` · ${sel.cards.length}` : ""}</button></div>
       </div>` : '';
     let body;
     if (byUnit) {
@@ -2219,11 +2220,12 @@
     ['2', 'Mirá tu plan de hoy', 'Foco reparte los temas hasta tu próxima evaluación y te dice cuántos pomodoros hacer hoy. ¿Tenés parciales? Tocá «+ parcial» en la materia y elegí qué unidades entran.'],
     ['3', 'Elegí el tema y empezá', 'Tocá Estudiar en «Próximo tema», o elegí cualquier tema en el selector debajo del reloj (o con ▶ en la lista). Después tocá Empezar.'],
     ['4', 'Contá cómo te fue', 'Al terminar elegí Lo entendí (pasás al siguiente), Más o menos (avanzás pero vuelve a repaso) o Me cuesta (le das otro pomodoro). Lo flojo aparece en «Para repasar».'],
-    ['5', 'Descansá', 'Después de cada pomodoro viene un descanso corto, y cada 4 uno largo. Si necesitás más, tocá +5 min.'],
-    ['6', 'Concentrate', 'En ⚙ › Sonidos elegí un fondo (lluvia, olas…), música para estudiar o frecuencias suaves. El botón de pantalla completa activa el modo zen.'],
-    ['7', 'Estudiá con amigos', 'En ⚙ › Amigos creá una sala y pasales el código: ven en qué está cada uno y se mandan aplausos.'],
-    ['8', 'Guardá todo en tu cuenta', 'Tocá «Foco» arriba a la izquierda para ver con qué cuenta de Google entraste. Con la misma cuenta tenés todo en el celu y en la compu.'],
-    ['9', 'Instalala en el celu', 'Así la abrís desde el inicio como cualquier app. En Android aparece el aviso «Instalar»; en iPhone: Compartir › Agregar a inicio.']
+    ['5', 'Hacé flashcards', 'Tocá un cuadradito del panel de temas › Flashcards. Escribí pregunta y respuesta; Foco te las vuelve a mostrar cada vez más espaciadas según si las sabías.'],
+    ['6', 'Descansá', 'Después de cada pomodoro viene un descanso corto, y cada 4 uno largo. Si necesitás más, tocá +5 min.'],
+    ['7', 'Concentrate', 'En ⚙ › Sonidos elegí un fondo (lluvia, olas…), música para estudiar o frecuencias suaves. El botón de pantalla completa activa el modo zen.'],
+    ['8', 'Estudiá con amigos', 'En ⚙ › Amigos creá una sala y pasales el código: ven en qué está cada uno y se mandan aplausos.'],
+    ['9', 'Guardá todo en tu cuenta', 'Tocá «Foco» arriba a la izquierda para ver con qué cuenta de Google entraste. Con la misma cuenta tenés todo en el celu y en la compu.'],
+    ['10', 'Instalala en el celu', 'Así la abrís desde el inicio como cualquier app. En Android aparece el aviso «Instalar»; en iPhone: Compartir › Agregar a inicio.']
   ];
   function openGuide() {
     document.querySelector('.guide')?.remove();
@@ -2485,6 +2487,114 @@
   }
   window.__focoShareImage = makeShareImage;
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-share]'); if (b) { e.preventDefault(); shareProgress(b.dataset.share || ''); } });
+
+  // ---------- Flashcards por tema (repetición espaciada, tipo Leitner) ----------
+  // Cada tema puede tener tarjetas pregunta/respuesta. Las que sabés vuelven cada vez más espaciadas (1, 2, 4, 7, 15 días);
+  // las que no, vuelven mañana. Se guardan dentro de la materia, así se sincronizan con tu cuenta.
+  const FC_INT = [0, 1, 2, 4, 7, 15];
+  const cardsOf = (t) => (Array.isArray(t.cards) ? t.cards : (t.cards = []));
+  const dueOf = (s) => { const today = isoToday(); const out = []; for (const t of topicsOf(s)) for (const c of t.cards || []) if (!c.due || c.due <= today) out.push({ t, c }); return out; };
+  function fcDueLine(s) {
+    const n = dueOf(s).length; if (!n) return '';
+    return `<div class="fc-due"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg>
+      <span><b>${n}</b> flashcard${n > 1 ? 's' : ''} para repasar hoy</span><button class="add sm" data-fc-review="${s.id}">Repasar</button></div>`;
+  }
+  function fcSheet(html, label) {
+    document.querySelector('.fc-sheet')?.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'dialog sheet guide fc-sheet'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', label);
+    wrap.innerHTML = `<div class="box sheet-box">${html}</div>`;
+    document.body.appendChild(wrap); document.body.classList.add('sheet-open');
+    const close = () => { wrap.remove(); if (!document.querySelector('#sheet:not([hidden]), .guide')) document.body.classList.remove('sheet-open'); renderPlan(); };
+    wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-fc-close]')) close(); });
+    wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    return { wrap, box: wrap.querySelector('.sheet-box'), close };
+  }
+  // Editor: ver, agregar y borrar tarjetas de un tema
+  function openCards(ref) {
+    const { s, t } = findTopic(ref); if (!s || !t) return;
+    const draw = () => {
+      const cards = cardsOf(t), due = cards.filter((c) => !c.due || c.due <= isoToday()).length;
+      ui.box.innerHTML = `<button class="sheet-x" data-fc-close aria-label="Cerrar">×</button>
+        <span class="cat-badge">Flashcards</span>
+        <h2>${esc(t.name)}</h2>
+        <p class="sheet-sub">${cards.length ? `${cards.length} tarjeta${cards.length > 1 ? 's' : ''}${due ? ` · ${due} para hoy` : ' · al día ✓'}` : 'Armá tarjetas con lo que tenés que saber: una pregunta adelante y la respuesta atrás.'}</p>
+        ${cards.length ? `<button class="add wide" data-fc-go ${cards.length ? '' : 'disabled'}>Repasar ${due ? 'las de hoy' : 'todas'}</button>` : ''}
+        <form class="fc-form" data-fc-add>
+          <textarea name="q" maxlength="300" rows="2" placeholder="Pregunta (ej: ¿Qué dice la 2.ª ley de Newton?)" required></textarea>
+          <textarea name="a" maxlength="600" rows="2" placeholder="Respuesta (ej: F = m · a)" required></textarea>
+          <button class="ghost sm" type="submit">+ Agregar tarjeta</button>
+        </form>
+        ${cards.length ? `<ul class="fc-list">${cards.map((c) => `<li><div><b>${esc(c.q)}</b><span>${esc(c.a)}</span></div>
+          <small title="Nivel de la tarjeta">${'●'.repeat(c.box || 1)}${'○'.repeat(5 - (c.box || 1))}</small>
+          <button class="del" data-fc-del="${c.id}" aria-label="Borrar tarjeta">×</button></li>`).join('')}</ul>` : ''}`;
+      ui.box.querySelector('[data-fc-add] textarea')?.focus({ preventScroll: true });
+    };
+    const ui = fcSheet('', 'Flashcards de ' + t.name);
+    ui.box.addEventListener('submit', (e) => {
+      const f = e.target.closest('[data-fc-add]'); if (!f) return;
+      e.preventDefault();
+      const q = f.elements.q.value.trim(), a = f.elements.a.value.trim(); if (!q || !a) return;
+      if (cardsOf(t).length >= 60) { toast('Máximo 60 tarjetas por tema.'); return; }
+      cardsOf(t).push({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), q: q.slice(0, 300), a: a.slice(0, 600), box: 1, due: isoToday() });
+      saveSubjects(); draw();
+    });
+    ui.box.addEventListener('click', (e) => {
+      const del = e.target.closest('[data-fc-del]');
+      if (del) { t.cards = cardsOf(t).filter((c) => c.id !== del.dataset.fcDel); saveSubjects(); draw(); return; }
+      if (e.target.closest('[data-fc-go]')) {
+        const today = isoToday(); const all = cardsOf(t).map((c) => ({ t, c }));
+        const due = all.filter(({ c }) => !c.due || c.due <= today);
+        ui.close(); reviewCards(due.length ? due : all, t.name);
+      }
+    });
+    draw();
+  }
+  // Repaso: pregunta → mostrar respuesta → "La sabía" / "No la sabía"
+  function reviewCards(list, title) {
+    if (!list.length) return;
+    const queue = list.slice().sort(() => Math.random() - 0.5);
+    let i = 0, ok = 0, flipped = false;
+    const ui = fcSheet('', 'Repaso de flashcards');
+    const draw = () => {
+      if (i >= queue.length) {
+        ui.box.innerHTML = `<button class="sheet-x" data-fc-close aria-label="Cerrar">×</button>
+          <span class="cat-badge">Flashcards</span><h2>¡Repaso listo!</h2>
+          <p class="sheet-sub">Sabías <b>${ok} de ${queue.length}</b>. Las que no, vuelven mañana; las que sí, cada vez más espaciadas.</p>
+          <div class="sheet-actions"><button class="add" data-fc-close>Listo</button></div>`;
+        return;
+      }
+      const { t, c } = queue[i];
+      ui.box.innerHTML = `<button class="sheet-x" data-fc-close aria-label="Cerrar">×</button>
+        <div class="fc-top"><span class="cat-badge">${esc(title)}</span><small>${i + 1} / ${queue.length}</small></div>
+        <span class="track-h fc-prog"><i style="width:${(i / queue.length) * 100}%"></i></span>
+        <button class="fc-card${flipped ? ' flipped' : ''}" data-fc-flip aria-label="${flipped ? 'Respuesta' : 'Pregunta. Tocá para ver la respuesta'}">
+          <small>${esc(t.name)}</small>
+          <b>${esc(c.q)}</b>
+          ${flipped ? `<span class="fc-ans">${esc(c.a)}</span>` : '<span class="fc-tap">Tocá para ver la respuesta</span>'}
+        </button>
+        ${flipped ? `<div class="fc-grade"><button class="ghost" data-fc-grade="0">No la sabía</button><button class="add" data-fc-grade="1">La sabía</button></div>` : ''}`;
+    };
+    ui.box.addEventListener('click', (e) => {
+      if (e.target.closest('[data-fc-flip]') && !flipped) { flipped = true; draw(); return; }
+      const g = e.target.closest('[data-fc-grade]'); if (!g) return;
+      const { c } = queue[i];
+      if (g.dataset.fcGrade === '1') { ok++; c.box = Math.min(5, (c.box || 1) + 1); c.due = addDaysIso(isoToday(), FC_INT[c.box]); }
+      else { c.box = 1; c.due = addDaysIso(isoToday(), 1); }
+      c.last = Date.now(); saveSubjects();
+      i++; flipped = false; draw();
+    });
+    ui.wrap.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') { if (!flipped && i < queue.length) { e.preventDefault(); flipped = true; draw(); } }
+      else if (flipped && (e.key === '1' || e.key === '2')) ui.box.querySelector(`[data-fc-grade="${e.key === '2' ? 1 : 0}"]`)?.click();
+    });
+    draw(); ui.box.querySelector('[data-fc-flip]')?.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fc]'); if (b) { openCards(b.dataset.fc); return; }
+    const rv = e.target.closest('[data-fc-review]');
+    if (rv) { const s = subById(rv.dataset.fcReview); if (s) reviewCards(dueOf(s), s.name); }
+  });
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {
     if (saved.endAt > Date.now()) { remaining = saved.endAt - Date.now(); start(); }
