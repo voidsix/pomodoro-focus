@@ -234,6 +234,16 @@
         <label class="check"><input type="checkbox" name="notify"> Notificaciones</label>
       </form>
     </details>
+    <h3>Recordatorio diario</h3>
+    <p class="hint">Elegí a qué hora querés estudiar y agendalo en tu calendario: te avisa todos los días aunque Foco esté cerrada.</p>
+    <div class="remind">
+      <label class="remind-time">Todos los días a las <input id="remind-time" type="time" value="19:00" aria-label="Hora del recordatorio"></label>
+      <div class="remind-btns">
+        <a id="remind-gcal" class="add sm" target="_blank" rel="noopener">Agregar a Google Calendar</a>
+        <button id="remind-ics" class="ghost sm" type="button">iPhone u otro calendario</button>
+      </div>
+      <p id="remind-note" class="remind-note" hidden></p>
+    </div>
   </section>
 
   <section class="panel band" id="room-sec" data-pane="amigos">

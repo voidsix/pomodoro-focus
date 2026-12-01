@@ -2219,6 +2219,57 @@
     setTimeout(() => offerInstall(), 6000);
     window.addEventListener('foco:installable', () => setTimeout(() => offerInstall(), 6000), { once: true });
   }
+
+  // ---------- Recordatorio diario ----------
+  // Sin servidor: se agenda en el calendario del celu (Google o iPhone) que avisa aunque Foco esté cerrada.
+  // Además, si Foco está abierta (o en otra pestaña) a esa hora y no estudiaste, avisa con una notificación.
+  const remindInput = $('#remind-time');
+  const RTXT = 'Estudiar con Foco 🔥';
+  const RDESC = 'Abrí Foco y hacé los pomodoros de tu plan de hoy: https://focoestudio.app';
+  const pad2 = (n) => String(n).padStart(2, '0');
+  function remindStart() {
+    const [hh, mm] = (remindInput.value || '19:00').split(':').map(Number);
+    const d = new Date(); d.setHours(hh, mm, 0, 0);
+    if (d < new Date()) d.setDate(d.getDate() + 1); // si ya pasó la hora, desde mañana
+    return d;
+  }
+  const stamp = (d) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
+  function updateRemindLinks() {
+    store.set('remind', remindInput.value);
+    const a = remindStart(), b = new Date(a.getTime() + 25 * 60000);
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: RTXT, details: RDESC, dates: stamp(a) + '/' + stamp(b), ctz: 'America/Argentina/Buenos_Aires', recur: 'RRULE:FREQ=DAILY' });
+    $('#remind-gcal').href = 'https://calendar.google.com/calendar/render?' + q.toString();
+  }
+  remindInput.value = store.get('remind', '19:00');
+  remindInput.addEventListener('change', updateRemindLinks);
+  updateRemindLinks();
+  $('#remind-ics').addEventListener('click', () => {
+    const a = remindStart(), b = new Date(a.getTime() + 25 * 60000);
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Foco//Recordatorio//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+      'UID:foco-recordatorio-' + Date.now() + '@focoestudio.app', 'DTSTAMP:' + stamp(new Date()),
+      'DTSTART;TZID=America/Argentina/Buenos_Aires:' + stamp(a), 'DTEND;TZID=America/Argentina/Buenos_Aires:' + stamp(b),
+      'RRULE:FREQ=DAILY', 'SUMMARY:' + RTXT, 'DESCRIPTION:' + RDESC, 'URL:https://focoestudio.app',
+      'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:' + RTXT, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'recordatorio-foco.ics';
+    document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    const note = $('#remind-note'); note.hidden = false;
+    note.textContent = 'Abrí el archivo que se descargó y tocá «Agregar» (en iPhone: «Agregar todo»). Listo: te avisa todos los días.';
+  });
+  // Aviso dentro de la app si está abierta a esa hora y todavía no estudiaste hoy
+  setInterval(() => {
+    const t = store.get('remind', ''); if (!t) return;
+    const now = new Date(); if (`${pad2(now.getHours())}:${pad2(now.getMinutes())}` !== t) return;
+    const k = dayKey(now); if (store.get('remind-shown', '') === k) return;
+    if (log.some((x) => dayKey(x.ts) === k)) return;
+    store.set('remind-shown', k);
+    const s = subById(currentSub);
+    const msg = s ? `Es tu hora de estudiar ${s.name}. ¿Arrancamos un pomodoro?` : 'Es tu hora de estudiar. ¿Arrancamos un pomodoro?';
+    toast('⏰ ' + msg);
+    if ('Notification' in window && Notification.permission === 'granted') {
+      navigator.serviceWorker?.getRegistration().then((reg) => reg ? reg.showNotification('Foco', { body: msg, icon: 'icon-192.png', tag: 'foco-remind' }) : new Notification('Foco', { body: msg })).catch(() => {});
+    }
+  }, 30000);
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {
     if (saved.endAt > Date.now()) { remaining = saved.endAt - Date.now(); start(); }
