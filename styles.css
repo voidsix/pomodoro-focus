@@ -1538,3 +1538,86 @@ h3 { text-transform: none; letter-spacing: -.01em; font-size: 16px; color: var(-
 .wg-opts .chip-sm.on { color: var(--bg); background: var(--accent); border-color: transparent; }
 .week-goal.compact { margin: 12px 0 0; padding: 12px; background: transparent; }
 .week-goal.compact .wg-num b { font-size: 20px; }
+
+/* ======================= Arte animado de los estilos (estilos-arte.js) ======================= */
+.dial-deco { position: absolute; inset: -22%; z-index: 0; pointer-events: none; }
+.dial-deco svg { width: 100%; height: 100%; overflow: visible; }
+.style-art2 { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.style-art2 svg { width: 100%; height: 100%; }
+.dial-deco text, .style-art2 text { font-family: Manrope, system-ui, sans-serif; }
+.deco-svg g, .bg-svg g { transform-origin: 0 0; }
+@keyframes st-spin { to { transform: rotate(360deg); } }
+@keyframes st-flow { to { stroke-dashoffset: -24; } }
+@keyframes st-draw { from { stroke-dashoffset: 620; } to { stroke-dashoffset: 0; } }
+@keyframes st-float { 0%, 100% { transform: translateY(-5px); } 50% { transform: translateY(5px); } }
+@keyframes st-twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .8; } }
+@keyframes st-rain { from { transform: translateY(-80px); } to { transform: translateY(880px); } }
+/* Los estilos rehechos no usan el dibujo/etiquetas viejos alrededor del reloj */
+:root[data-style=quantum] .style-art .st-svg, :root[data-style=fisica] .style-art .st-svg, :root[data-style=matematica] .style-art .st-svg,
+:root[data-style=biologia] .style-art .st-svg, :root[data-style=programacion] .style-art .st-svg, :root[data-style=medieval] .style-art .st-svg { display: none; }
+:root[data-style=quantum] .dial-art, :root[data-style=fisica] .dial-art, :root[data-style=matematica] .dial-art,
+:root[data-style=biologia] .dial-art, :root[data-style=medieval] .dial-art, :root[data-style=programacion] .dial-art { display: none; }
+:root[data-style=quantum] .wave, :root[data-style=quantum] .sea, :root[data-style=espacio] .wave, :root[data-style=espacio] .sea,
+:root[data-style=quimica] .wave, :root[data-style=lluvia] .wave, :root[data-style=matematica] .wave { display: none; }
+
+/* Quantum: órbitas de electrones */
+.dq { animation: st-spin 70s linear infinite; }
+.dq-orbit { fill: none; stroke: var(--a1); stroke-width: 1.3; opacity: .55; }
+.dq-e { fill: var(--accent); filter: drop-shadow(0 0 5px var(--a1)); }
+.bq path { fill: none; stroke: var(--a2); stroke-width: 1; opacity: .12; }
+.bs { fill: var(--text); opacity: .3; }
+.bs.tw { animation: st-twinkle 3.4s ease-in-out infinite; }
+/* Física: campo magnético entre dos polos */
+.df-line { fill: none; stroke: var(--a1); stroke-width: 1.1; opacity: .5; stroke-dasharray: 5 7; animation: st-flow 2.2s linear infinite; }
+.df-arrow { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.df-pole { fill: color-mix(in srgb, var(--a1) 35%, transparent); stroke: var(--a1); stroke-width: 1.2; }
+.df-pole.s { fill: color-mix(in srgb, var(--a2) 35%, transparent); stroke: var(--a2); }
+.df-t { fill: var(--text); font-size: 9px; font-weight: 800; text-anchor: middle; }
+.bf { stroke: var(--a1); stroke-width: 1.2; opacity: .2; stroke-linecap: round; }
+.bf-h { fill: var(--a1); opacity: .28; }
+/* Matemática: ejes cartesianos y una función que se dibuja */
+.dm-axis { fill: none; stroke: var(--text); stroke-width: 1; opacity: .35; }
+.dm-tick { stroke: var(--text); opacity: .35; }
+.dm-curve { fill: none; stroke: var(--accent); stroke-width: 1.8; opacity: .8; stroke-dasharray: 620; animation: st-draw 7s ease-in-out infinite alternate; }
+.dm-t, .dm-f { fill: var(--muted); font: italic 600 9.5px Georgia, serif; text-anchor: middle; }
+.dm-f { text-anchor: start; }
+.bm { stroke: var(--a2); stroke-width: .6; opacity: .08; }
+.bm.mj { opacity: .16; }
+/* Biología: doble hélice de ADN y células */
+.db-s { fill: none; stroke: var(--a1); stroke-width: 2; opacity: .65; stroke-linecap: round; }
+.db-s.b { stroke: var(--a2); }
+.db-rung { stroke: var(--accent); stroke-width: 1; opacity: .35; }
+.db-l { animation: st-float 6s ease-in-out infinite; }
+.db-r { animation: st-float 6s ease-in-out infinite reverse; }
+.bb { fill: none; stroke: var(--a1); stroke-width: 1.2; opacity: .14; }
+.bb-n { fill: var(--a2); opacity: .1; }
+/* Química: anillos de benceno y enlaces */
+.dc { animation: st-spin 100s linear infinite; }
+.dc-hex { fill: none; stroke: var(--a1); stroke-width: 1.5; opacity: .65; }
+.dc-in { fill: none; stroke: var(--a2); stroke-width: 1; opacity: .5; }
+.dc-bond { stroke: var(--muted); stroke-width: 1.2; opacity: .5; }
+.dc-atom { fill: var(--accent); filter: drop-shadow(0 0 4px var(--a1)); }
+.bc { fill: none; stroke: var(--a2); stroke-width: .8; opacity: .08; }
+/* Espacio: anillos planetarios y estrellas */
+.de-ring { fill: none; stroke: var(--accent); stroke-width: 2.2; opacity: .45; }
+.de-ring.b { stroke-width: 1; opacity: .25; }
+.de-moon { fill: var(--text); filter: drop-shadow(0 0 6px var(--accent)); }
+.be-planet { fill: color-mix(in srgb, var(--a2) 45%, transparent); }
+.be-pr { fill: none; stroke: var(--accent); stroke-width: 2; opacity: .5; }
+/* Lluvia: gotas en el vidrio y lluvia de fondo */
+.dl-drop circle { fill: color-mix(in srgb, var(--text) 10%, transparent); stroke: color-mix(in srgb, var(--text) 35%, transparent); stroke-width: .6; }
+.dl-drop circle.hi { fill: #fff; stroke: none; opacity: .55; }
+.br { stroke: var(--accent); stroke-width: 1; opacity: .28; stroke-linecap: round; animation: st-rain 1s linear infinite; }
+/* Medieval: números romanos y orla */
+.dmv-c { fill: none; stroke: var(--accent); stroke-width: 1; opacity: .35; }
+.dmv-d { fill: var(--accent); opacity: .5; }
+.dmv-n { fill: var(--text); opacity: .75; font: 700 10.5px Georgia, 'Times New Roman', serif; text-anchor: middle; }
+/* Programación: llaves y comentarios */
+.dp-b { fill: var(--accent); opacity: .35; font: 300 64px ui-monospace, 'Cascadia Code', Consolas, monospace; text-anchor: middle; }
+.dp-c { fill: var(--muted); opacity: .7; font: 9px ui-monospace, 'Cascadia Code', Consolas, monospace; }
+/* Estilos nuevos: mismas columnas en compu que los temáticos */
+:root[data-style=quimica] .dial, :root[data-style=espacio] .dial, :root[data-style=lluvia] .dial { isolation: isolate; }
+body.zen .dial-deco { inset: -16%; }
+@media (prefers-reduced-motion: reduce) { .dial-deco *, .style-art2 * { animation: none !important; } }
+@media (max-width: 520px) { .dial-deco { inset: -11%; } }
+.df-line { opacity: .62; }

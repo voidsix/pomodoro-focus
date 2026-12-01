@@ -37,11 +37,14 @@
     { id: 'bosque', name: 'Bosque', desc: 'selva oscura inmersiva', icon: '🌲' },
     { id: 'biblioteca', name: 'Biblioteca', desc: 'escritorio cálido', icon: '🪔' },
     { id: 'programacion', name: 'Programación', desc: 'código y terminal', icon: '💻' },
-    { id: 'quantum', name: 'Quantum', desc: 'órbitas y puntos', icon: '⚛' },
-    { id: 'fisica', name: 'Física', desc: 'vectores y campo', icon: '🧲' },
-    { id: 'matematica', name: 'Matemática', desc: 'hoja cuadriculada', icon: '📐' },
-    { id: 'biologia', name: 'Biología', desc: 'trama orgánica', icon: '🧬' },
-    { id: 'medieval', name: 'Medieval', desc: 'tinta y serif clásica', icon: '📜' }
+    { id: 'quantum', name: 'Quantum', desc: 'órbitas de electrones', icon: '⚛' },
+    { id: 'fisica', name: 'Física', desc: 'campo magnético', icon: '🧲' },
+    { id: 'matematica', name: 'Matemática', desc: 'ejes y funciones', icon: '📐' },
+    { id: 'biologia', name: 'Biología', desc: 'ADN y células', icon: '🧬' },
+    { id: 'medieval', name: 'Medieval', desc: 'tinta y serif clásica', icon: '📜' },
+    { id: 'quimica', name: 'Química', desc: 'moléculas y enlaces', icon: '⚗' },
+    { id: 'espacio', name: 'Espacio', desc: 'estrellas y anillos', icon: '🪐' },
+    { id: 'lluvia', name: 'Lluvia', desc: 'gotas en el vidrio', icon: '🌧' }
   ];
   const SKINS = [
     { id: 'mar', name: 'Mar', desc: 'verde agua', bg: '#04141a', a: ['#1fcab5', '#2a9fd8'] },
