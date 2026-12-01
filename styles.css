@@ -1769,3 +1769,56 @@ body.zen .dial-deco { inset: -16%; }
 /* Con foto, los dibujos alrededor del reloj sobran (salvo gotas en Lluvia y anillos en Espacio) */
 :root[data-style=fisica] .dial-deco, :root[data-style=biologia] .dial-deco, :root[data-style=programacion] .dial-deco, :root[data-style=matematica] .dial-deco { display: none; }
 :root[data-style=fisica] .dial-art, :root[data-style=biologia] .dial-art, :root[data-style=programacion] .dial-art, :root[data-style=matematica] .dial-art { display: none; }
+
+/* Química, Quantum y Medieval también con foto real */
+:root[data-style=quimica] .wave,
+:root[data-style=quantum] .wave,
+:root[data-style=medieval] .wave,
+:root[data-style=quimica] .sea,
+:root[data-style=quantum] .sea,
+:root[data-style=medieval] .sea,
+:root[data-style=quimica] .style-art,
+:root[data-style=quantum] .style-art,
+:root[data-style=medieval] .style-art,
+:root[data-style=quimica] .style-art2,
+:root[data-style=quantum] .style-art2,
+:root[data-style=medieval] .style-art2,
+:root[data-style=quimica] .dial-deco,
+:root[data-style=quantum] .dial-deco,
+:root[data-style=medieval] .dial-deco,
+:root[data-style=quimica] .dial-art,
+:root[data-style=quantum] .dial-art,
+:root[data-style=medieval] .dial-art { display: none; }
+:root[data-style=quimica] body::before,
+:root[data-style=quantum] body::before,
+:root[data-style=medieval] body::before { -webkit-mask-image: none; mask-image: none; background-size: cover; background-repeat: no-repeat; animation: ph-zoom 60s ease-in-out infinite alternate; transform-origin: 50% 40%; }
+:root[data-style=quimica] .track,
+:root[data-style=quantum] .track,
+:root[data-style=medieval] .track { fill: rgba(6, 8, 12, .34); stroke: rgba(255,255,255,.08); }
+:root[data-style=quimica] .dial::before,
+:root[data-style=quantum] .dial::before,
+:root[data-style=medieval] .dial::before { content: ''; position: absolute; inset: 7%; border-radius: 50%; z-index: 0; backdrop-filter: blur(7px) saturate(1.15); -webkit-backdrop-filter: blur(7px) saturate(1.15); box-shadow: inset 0 0 44px rgba(0,0,0,.4), 0 30px 80px -30px rgba(0,0,0,.8); }
+:root[data-style=quimica] .time,
+:root[data-style=quantum] .time,
+:root[data-style=medieval] .time { text-shadow: 0 2px 26px rgba(0,0,0,.6); }
+:root[data-style=quimica] .study-card,
+:root[data-style=quantum] .study-card,
+:root[data-style=medieval] .study-card,
+:root[data-style=quimica] .panel.band,
+:root[data-style=quantum] .panel.band,
+:root[data-style=medieval] .panel.band,
+:root[data-style=quimica] .modes,
+:root[data-style=quantum] .modes,
+:root[data-style=medieval] .modes { backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); }
+:root[data-style=quimica] body::before { background-position: center 45%; background-image: radial-gradient(circle at 50% 42%, rgba(8,4,14, 0.18) 0%, rgba(8,4,14, 0.72) 100%), url('fondos/quimica.jpg'); }
+:root[data-style=quimica] body { --a1: #c58bff; --a2: #ff7ab8; --accent: #f0d2ff; }
+:root[data-style=quimica] { --surface: rgba(14,8,22, .64); --surface-2: rgba(255,255,255,.06); --border: rgba(255,255,255,.09); --border-2: rgba(255,255,255,.16); }
+:root[data-style=quantum] body::before { background-position: center; background-image: radial-gradient(circle at 50% 42%, rgba(4,4,10, 0.3) 0%, rgba(4,4,10, 0.78) 100%), url('fondos/quantum.jpg'); }
+:root[data-style=quantum] body { --a1: #6ee7ff; --a2: #c86bff; --accent: #e8f7ff; }
+:root[data-style=quantum] { --surface: rgba(8,8,18, .64); --surface-2: rgba(255,255,255,.06); --border: rgba(255,255,255,.09); --border-2: rgba(255,255,255,.16); }
+:root[data-style=medieval] body::before { background-position: center 35%; background-image: radial-gradient(circle at 50% 42%, rgba(10,7,4, 0.3) 0%, rgba(10,7,4, 0.8) 100%), url('fondos/medieval.jpg'); }
+:root[data-style=medieval] body { --a1: #f2c46b; --a2: #c98a3d; --accent: #ffe3a8; }
+:root[data-style=medieval] { --surface: rgba(20,14,8, .64); --surface-2: rgba(255,255,255,.06); --border: rgba(255,255,255,.09); --border-2: rgba(255,255,255,.16); }
+@media (prefers-reduced-motion: reduce) { :root[data-style=quimica] body::before,
+:root[data-style=quantum] body::before,
+:root[data-style=medieval] body::before { animation: none; } }
