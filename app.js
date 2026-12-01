@@ -1585,7 +1585,7 @@
         <b>${esc(sel.name)}</b>
         <span class="tp-meta">${sel.pomos ? `${sel.pomos} pomodoro${sel.pomos > 1 ? 's' : ''} · ${fmtMin(topicMinutes(s, sel))}` : 'Todavía sin pomodoros'}</span>
         <div class="tp-lv">${['ok', 'meh', 'hard'].map((lv) => `<button class="lv-${lv}${sel.level === lv ? ' on' : ''}" data-setlv="${s.id}|${sel.id}|${lv}"><i></i>${LEVELS[lv]}</button>`).join('')}</div>
-        <div class="tp-actions"><button class="add sm" data-study="${s.id}|${sel.id}">Estudiar este tema</button><button class="ghost sm" data-fc="${s.id}|${sel.id}">Flashcards${(sel.cards || []).length ? ` · ${sel.cards.length}` : ""}</button></div>
+        <div class="tp-actions"><button class="add sm" data-study="${s.id}|${sel.id}">Estudiar este tema</button><button class="ghost sm" data-note="${s.id}|${sel.id}">Apuntes${sel.note ? ' ✓' : ''}</button><button class="ghost sm" data-fc="${s.id}|${sel.id}">Flashcards${(sel.cards || []).length ? ` · ${sel.cards.length}` : ""}</button></div>
       </div>` : '';
     let body;
     if (byUnit) {
@@ -2673,6 +2673,7 @@
         <div class="ex-topic"><small>${esc(t.unit || s.name)}</small><b>${esc(t.name)}</b>
           <span class="ex-lv lv-${t.level}"><i></i>${LEVELS[t.level]}${t.pomos ? ` · ${t.pomos} pomos` : ''}</span></div>
         <div class="ex-timer"><b>${mmss(secs)}</b><button class="ghost sm" data-ex-timer>${tick ? 'Pausar' : secs < 300 ? 'Seguir' : 'Empezar 5 min'}</button></div>
+        ${t.note ? `<details class="ex-note"><summary>Tus apuntes de este tema</summary><p>${esc(t.note)}</p></details>` : ""}
         <p class="ex-tip">Repasalo en voz alta o en una hoja, sin mirar: qué es, una fórmula o ejemplo clave y un error típico.${nc ? ' Después, pasá por sus flashcards.' : ''}</p>
         ${nc ? `<button class="link" data-ex-cards="${t.id}">Ver sus ${nc} flashcard${nc > 1 ? 's' : ''}</button>` : ''}
         <div class="fc-grade"><button class="ghost" data-ex-next="keep">Sigue flojo</button><button class="add" data-ex-next="ok">Ya lo tengo</button></div>`;
@@ -2695,6 +2696,40 @@
     draw();
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-exam]'); if (b) examMode(b.dataset.exam); });
+
+  // ---------- Apuntes por tema ----------
+  // Un espacio corto por tema para fórmulas, definiciones o un resumen. Se guarda solo mientras escribís.
+  function openNote(ref) {
+    const { s, t } = findTopic(ref); if (!s || !t) return;
+    const ui = fcSheet(`<button class="sheet-x" data-fc-close aria-label="Cerrar">×</button>
+      <span class="cat-badge">Apuntes</span>
+      <h2>${esc(t.name)}</h2>
+      <p class="sheet-sub">${esc(t.unit || s.name)} · fórmulas, definiciones, un ejemplo o lo que te cuesta recordar.</p>
+      <textarea class="note-area" maxlength="4000" rows="12" placeholder="Ej:&#10;• F = m · a&#10;• Si la fuerza neta es cero, la velocidad es constante.&#10;• Ojo: el peso no es la masa."></textarea>
+      <div class="note-foot"><small class="note-status">${t.note ? 'Guardado' : 'Se guarda solo'}</small><small class="note-count"></small></div>
+      <div class="sheet-actions"><button class="ghost" data-note-card>Pasar a flashcard</button><button class="add" data-fc-close>Listo</button></div>`, 'Apuntes de ' + t.name);
+    const ta = ui.box.querySelector('.note-area'), st = ui.box.querySelector('.note-status'), cnt = ui.box.querySelector('.note-count');
+    ta.value = t.note || '';
+    const count = () => { cnt.textContent = `${ta.value.length}/4000`; };
+    let tmr = null;
+    ta.addEventListener('input', () => {
+      st.textContent = 'Escribiendo…'; count();
+      clearTimeout(tmr);
+      tmr = setTimeout(() => { t.note = ta.value.slice(0, 4000); if (!t.note.trim()) delete t.note; saveSubjects(); st.textContent = 'Guardado ✓'; }, 400);
+    });
+    // Convierte la línea donde está el cursor en una flashcard ("pregunta: respuesta" o "pregunta = respuesta")
+    ui.box.querySelector('[data-note-card]').addEventListener('click', () => {
+      const pos = ta.selectionStart, txt = ta.value;
+      const line = (ta.selectionEnd > pos ? txt.slice(pos, ta.selectionEnd) : txt.slice(txt.lastIndexOf('\n', pos - 1) + 1, (txt.indexOf('\n', pos) + 1 || txt.length + 1) - 1)).replace(/^[\s•*-]+/, '').trim();
+      const m = line.match(/^(.{2,300}?)\s*(?::|=|→|->)\s*(.{1,600})$/);
+      if (!m) { toast('Poné el cursor en una línea tipo «pregunta: respuesta» (o seleccionala) y tocá de nuevo.'); return; }
+      cardsOf(t).push({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), q: m[1].trim(), a: m[2].trim(), box: 1, due: isoToday() });
+      clearTimeout(tmr); t.note = ta.value.slice(0, 4000); saveSubjects();
+      toast('Flashcard creada ✓');
+    });
+    count(); setTimeout(() => ta.focus(), 150);
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-note]'); if (b) openNote(b.dataset.note); });
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {
     if (saved.endAt > Date.now()) { remaining = saved.endAt - Date.now(); start(); }

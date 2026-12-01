@@ -1511,3 +1511,12 @@ h3 { text-transform: none; letter-spacing: -.01em; font-size: 16px; color: var(-
 .ex-timer b { font-size: 34px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .ex-tip { margin: 0 0 8px; color: var(--muted); font-size: 14px; text-align: center; line-height: 1.5; }
 .fc-sheet .link[data-ex-cards] { display: block; margin: 0 auto 6px; font-size: 14px; }
+
+/* ---------- Apuntes por tema ---------- */
+.note-area { width: 100%; min-height: 220px; resize: vertical; padding: 14px; border-radius: 16px; border: 1px solid var(--border-2);
+  background: var(--surface-2); color: var(--text); font: inherit; font-size: 15.5px; line-height: 1.6; }
+.note-area:focus { outline: none; border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.note-foot { display: flex; justify-content: space-between; margin: 6px 2px 0; color: var(--muted); }
+.ex-note { margin: 0 0 10px; padding: 10px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.ex-note summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.ex-note p { margin: 8px 0 0; white-space: pre-wrap; font-size: 14.5px; line-height: 1.55; }
