@@ -1655,3 +1655,117 @@ body.zen .dial-deco { inset: -16%; }
 @keyframes bi-dust { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .9; } 100% { transform: translate(28px, -120px); opacity: 0; } }
 .bi-lamp { animation: bi-flicker 5s ease-in-out infinite; mix-blend-mode: screen; }
 .bi-dust { fill: #ffe2b0; opacity: .7; filter: drop-shadow(0 0 2px #ffcf80); animation: bi-dust 14s linear infinite; transform-box: fill-box; }
+
+/* ======================= Estilos con foto real (Wikimedia Commons, ver créditos en Términos) ======================= */
+:root[data-style=espacio] .wave,
+:root[data-style=lluvia] .wave,
+:root[data-style=fisica] .wave,
+:root[data-style=biologia] .wave,
+:root[data-style=programacion] .wave,
+:root[data-style=matematica] .wave,
+:root[data-style=espacio] .sea,
+:root[data-style=lluvia] .sea,
+:root[data-style=fisica] .sea,
+:root[data-style=biologia] .sea,
+:root[data-style=programacion] .sea,
+:root[data-style=matematica] .sea { display: none; }
+:root[data-style=espacio] body::before,
+:root[data-style=lluvia] body::before,
+:root[data-style=fisica] body::before,
+:root[data-style=biologia] body::before,
+:root[data-style=programacion] body::before,
+:root[data-style=matematica] body::before {
+  -webkit-mask-image: none; mask-image: none;
+  background-size: cover; background-repeat: no-repeat;
+}
+/* El arte dibujado de fondo y las etiquetas viejas sobran con la foto */
+:root[data-style=espacio] .style-art,
+:root[data-style=lluvia] .style-art,
+:root[data-style=fisica] .style-art,
+:root[data-style=biologia] .style-art,
+:root[data-style=programacion] .style-art,
+:root[data-style=matematica] .style-art,
+:root[data-style=espacio] .style-art2,
+:root[data-style=lluvia] .style-art2,
+:root[data-style=fisica] .style-art2,
+:root[data-style=biologia] .style-art2,
+:root[data-style=programacion] .style-art2,
+:root[data-style=matematica] .style-art2 { display: none; }
+:root[data-style=espacio] .track,
+:root[data-style=lluvia] .track,
+:root[data-style=fisica] .track,
+:root[data-style=biologia] .track,
+:root[data-style=programacion] .track,
+:root[data-style=matematica] .track { fill: rgba(6, 8, 12, .34); stroke: rgba(255,255,255,.08); }
+:root[data-style=espacio] .dial::before,
+:root[data-style=lluvia] .dial::before,
+:root[data-style=fisica] .dial::before,
+:root[data-style=biologia] .dial::before,
+:root[data-style=programacion] .dial::before,
+:root[data-style=matematica] .dial::before {
+  content: ''; position: absolute; inset: 7%; border-radius: 50%; z-index: 0;
+  backdrop-filter: blur(7px) saturate(1.15); -webkit-backdrop-filter: blur(7px) saturate(1.15);
+  box-shadow: inset 0 0 44px rgba(0,0,0,.4), 0 30px 80px -30px rgba(0,0,0,.8);
+}
+:root[data-style=espacio] .time,
+:root[data-style=lluvia] .time,
+:root[data-style=fisica] .time,
+:root[data-style=biologia] .time,
+:root[data-style=programacion] .time,
+:root[data-style=matematica] .time { text-shadow: 0 2px 26px rgba(0,0,0,.6); }
+:root[data-style=espacio] .study-card,
+:root[data-style=lluvia] .study-card,
+:root[data-style=fisica] .study-card,
+:root[data-style=biologia] .study-card,
+:root[data-style=programacion] .study-card,
+:root[data-style=matematica] .study-card,
+:root[data-style=espacio] .panel.band,
+:root[data-style=lluvia] .panel.band,
+:root[data-style=fisica] .panel.band,
+:root[data-style=biologia] .panel.band,
+:root[data-style=programacion] .panel.band,
+:root[data-style=matematica] .panel.band,
+:root[data-style=espacio] .modes,
+:root[data-style=lluvia] .modes,
+:root[data-style=fisica] .modes,
+:root[data-style=biologia] .modes,
+:root[data-style=programacion] .modes,
+:root[data-style=matematica] .modes { backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); }
+:root[data-style=espacio] body::before { background-position: center 40%; background-image: radial-gradient(circle at 50% 42%, rgba(4, 6, 16, 0.3) 0%, rgba(4, 6, 16, 0.78) 100%), url('fondos/espacio.jpg'); }
+:root[data-style=espacio] body { --a1: #6fcbff; --a2: #ff9a5c; --accent: #ffd2a8; }
+:root[data-style=espacio] { --surface: rgba(8, 10, 22, .64); --surface-2: rgba(255,255,255,.06); --border: rgba(255,255,255,.09); --border-2: rgba(255,255,255,.16); }
+:root[data-style=lluvia] body::before { background-position: center; background-image: radial-gradient(circle at 50% 42%, rgba(10, 6, 8, 0.38) 0%, rgba(10, 6, 8, 0.8) 100%), url('fondos/lluvia.jpg'); }
+:root[data-style=lluvia] body { --a1: #ff8f5e; --a2: #f6c25f; --accent: #ffd9b5; }
+:root[data-style=lluvia] { --surface: rgba(18, 10, 12, .64); --surface-2: rgba(255,255,255,.06); --border: rgba(255,255,255,.09); --border-2: rgba(255,255,255,.16); }
+:root[data-style=fisica] body::before { background-position: center 30%; background-image: radial-gradient(circle at 50% 42%, rgba(6, 4, 16, 0.22) 0%, rgba(6, 4, 16, 0.74) 100%), url('fondos/fisica.jpg'); }
+:root[data-style=fisica] body { --a1: #b585ff; --a2: #4fe0a6; --accent: #dcc9ff; }
+:root[data-style=fisica] { --surface: rgba(12, 8, 24, .64); --surface-2: rgba(255,255,255,.06); --border: rgba(255,255,255,.09); --border-2: rgba(255,255,255,.16); }
+:root[data-style=biologia] body::before { background-position: center; background-image: radial-gradient(circle at 50% 42%, rgba(2, 8, 20, 0.3) 0%, rgba(2, 8, 20, 0.78) 100%), url('fondos/biologia.jpg'); }
+:root[data-style=biologia] body { --a1: #53b9ff; --a2: #8b8cff; --accent: #b3e0ff; }
+:root[data-style=biologia] { --surface: rgba(6, 12, 26, .64); --surface-2: rgba(255,255,255,.06); --border: rgba(255,255,255,.09); --border-2: rgba(255,255,255,.16); }
+:root[data-style=programacion] body::before { background-position: center; background-image: radial-gradient(circle at 50% 42%, rgba(2, 8, 6, 0.4) 0%, rgba(2, 8, 6, 0.82) 100%), url('fondos/programacion.jpg'); }
+:root[data-style=programacion] body { --a1: #4fe08a; --a2: #3fb6ff; --accent: #a8f5c6; }
+:root[data-style=programacion] { --surface: rgba(6, 14, 12, .64); --surface-2: rgba(255,255,255,.06); --border: rgba(255,255,255,.09); --border-2: rgba(255,255,255,.16); }
+:root[data-style=matematica] body::before { background-position: center; background-image: radial-gradient(circle at 50% 42%, rgba(14, 10, 8, 0.42) 0%, rgba(14, 10, 8, 0.8) 100%), url('fondos/matematica.jpg'); }
+:root[data-style=matematica] body { --a1: #ece6d6; --a2: #9cc7b4; --accent: #f6f1e2; }
+:root[data-style=matematica] { --surface: rgba(20, 16, 12, .64); --surface-2: rgba(255,255,255,.06); --border: rgba(255,255,255,.09); --border-2: rgba(255,255,255,.16); }
+/* Efectos sutiles sobre cada foto */
+@keyframes ph-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+:root[data-style=espacio] body::before,
+:root[data-style=lluvia] body::before,
+:root[data-style=fisica] body::before,
+:root[data-style=biologia] body::before,
+:root[data-style=programacion] body::before,
+:root[data-style=matematica] body::before { animation: ph-zoom 60s ease-in-out infinite alternate; transform-origin: 50% 40%; }
+:root[data-style=matematica] .time { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Neue', cursive; font-weight: 700; letter-spacing: 0; }
+@media (prefers-reduced-motion: reduce) { :root[data-style=espacio] body::before,
+:root[data-style=lluvia] body::before,
+:root[data-style=fisica] body::before,
+:root[data-style=biologia] body::before,
+:root[data-style=programacion] body::before,
+:root[data-style=matematica] body::before { animation: none; } }
+:root[data-style=lluvia] .style-art2, :root[data-style=espacio] .style-art2 { display: block; }
+:root[data-style=espacio] .be-planet, :root[data-style=espacio] .be-pr { display: none; }
+/* Con foto, los dibujos alrededor del reloj sobran (salvo gotas en Lluvia y anillos en Espacio) */
+:root[data-style=fisica] .dial-deco, :root[data-style=biologia] .dial-deco, :root[data-style=programacion] .dial-deco, :root[data-style=matematica] .dial-deco { display: none; }
+:root[data-style=fisica] .dial-art, :root[data-style=biologia] .dial-art, :root[data-style=programacion] .dial-art, :root[data-style=matematica] .dial-art { display: none; }
