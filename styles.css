@@ -1340,3 +1340,21 @@ body.zen .lounge-pill { display: none; }
 .share-mini { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin-left: 6px; border-radius: 10px; color: var(--muted); }
 .share-mini:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .share-mini svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Parciales ---------- */
+.parciales { margin: 14px 0 8px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); display: grid; gap: 10px; }
+.parciales h4 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.parciales .hint.sm { margin: 0; font-size: 13.5px; }
+.parc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.parc-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); }
+.parc-list li b { font-size: 14.5px; }
+.parc-list li span { flex: 1; color: var(--muted); font-size: 13px; }
+.parc-form { display: grid; gap: 8px; }
+.parc-form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.parc-form input[type=date], .parc-form input[name=name] { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; color-scheme: dark; }
+.parc-q { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.parc-units { display: grid; gap: 4px; max-height: 170px; overflow: auto; }
+.parc-units label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.parc-form .add { justify-self: start; }
+.parc-link { margin-left: 6px; font-size: 12.5px; }
+.tp-row.tp-out { opacity: .4; }

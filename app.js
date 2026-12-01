@@ -1035,11 +1035,12 @@
     el.subject.innerHTML = '<option value="">Sin materia</option>' +
       subjects.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
     el.subject.value = currentSub;
-    const s = subById(currentSub), d = s ? daysUntil(s.exam) : null;
+    const s = subById(currentSub), ev = s ? nextEval(s) : null, d = ev ? daysUntil(ev.date) : null;
     let msg = '';
     if (s && d !== null && d >= 0) {
       // Corto: entra al lado del nombre de la materia
-      msg = d === 0 ? '<b>¡Hoy es el final!</b>' : d === 1 ? 'Final <b>mañana</b>' : `Final en <b>${d} días</b>`;
+      const nm = ev.final ? 'Final' : esc(ev.name);
+      msg = d === 0 ? `<b>¡${nm} hoy!</b>` : d === 1 ? `${nm} <b>mañana</b>` : `${nm} en <b>${d} días</b>`;
     }
     el.countdown.innerHTML = msg;
     el.countdown.hidden = !msg;
@@ -1250,8 +1251,9 @@
       if (p.d === null || p.d < 0) continue;
       const color = subColor(s.id);
       if (s.exam) push(s.exam, { s, color, kind: 'exam', topics: [] });
+      for (const pa of parcialesOf(s)) if (pa.date && daysUntil(pa.date) >= 0) push(pa.date, { s, color, kind: 'exam', topics: [] });
       if (p.d === 0) continue;
-      const pending = topicsOf(s).filter((t) => !t.done);
+      const pending = p.pending;
       const studyDays = p.studyDays || (p.d >= 3 ? p.d - 1 : p.d);
       if (p.d >= 3) push(addDaysIso(today, p.d - 1), { s, color, kind: 'review', topics: p.weak.slice(0, 4) });
       if (!pending.length) continue;
@@ -1302,16 +1304,40 @@
   const topicsOf = (s) => (Array.isArray(s.topics) ? s.topics : (s.topics = []));
   const perTopicOf = (s) => s.perTopic || 3;
   const doneToday = (subId) => { const k = dayKey(Date.now()); return log.filter((x) => x.sub === subId && dayKey(x.ts) === k).length; };
+  // Parciales: cada materia puede tener varios (fecha + unidades que entran). El plan apunta a la próxima evaluación.
+  const parcialesOf = (s) => (Array.isArray(s.parciales) ? s.parciales : []);
+  function nextEval(s) {
+    const evs = parcialesOf(s).filter((p) => p.date).map((p) => ({ ...p, final: false }));
+    if (s.exam) evs.push({ id: 'final', name: 'Final', date: s.exam, units: null, final: true });
+    if (!evs.length) return null;
+    evs.sort((a, b) => a.date.localeCompare(b.date));
+    return evs.find((e) => daysUntil(e.date) >= 0) || evs[evs.length - 1];
+  }
+  function evalText(ev) {
+    if (!ev) return 'Sin fecha de examen';
+    const d = daysUntil(ev.date), n = ev.final ? 'Final' : ev.name;
+    if (d < 0) return `${n}: ya pasó`;
+    if (d === 0) return `${n} hoy`;
+    if (d === 1) return `${n} mañana`;
+    return `${n} en ${d} días`;
+  }
+  // Temas que entran en la evaluación (si el parcial no tiene unidades elegidas, entran todos)
+  const inEval = (ev, t) => !ev || !ev.units || !ev.units.length || ev.units.includes(t.unit || 'Temas');
   function planFor(s) {
-    const d = daysUntil(s.exam);
-    const topics = topicsOf(s), total = topics.length, left = topics.filter((t) => !t.done).length;
+    const ev = nextEval(s);
+    const d = ev ? daysUntil(ev.date) : null;
+    const topics = topicsOf(s), total = topics.length;
+    const scope = topics.filter((t) => inEval(ev, t));
+    const left = scope.filter((t) => !t.done).length;
     const done = doneToday(s.id);
-    const weak = topics.filter((t) => t.level === 'hard' || t.level === 'meh').sort((a, b) => (a.level === 'hard' ? 0 : 1) - (b.level === 'hard' ? 0 : 1));
-    const base = { d, total, left, done, weak, next: topics.find((t) => !t.done) || weak[0] || null };
+    const weak = scope.filter((t) => t.level === 'hard' || t.level === 'meh').sort((a, b) => (a.level === 'hard' ? 0 : 1) - (b.level === 'hard' ? 0 : 1));
+    const allDone = topics.filter((t) => t.done).length;
+    const base = { d, ev, total, left, allDone, done, weak, pending: scope.filter((t) => !t.done), next: scope.find((t) => !t.done) || weak[0] || null };
     if (d === null) return { ...base, kind: 'nodate', target: 0 };
     if (d < 0) return { ...base, kind: 'past', target: 0 };
     if (d === 0) return { ...base, kind: 'exam', target: 0 };
     if (!total) return { ...base, kind: 'notopics', target: 0 };
+    if (!scope.length) return { ...base, kind: 'ready', target: 0 };
     if (!left) return weak.length ? { ...base, kind: 'review', target: Math.ceil(weak.length / Math.max(1, d)) } : { ...base, kind: 'ready', target: 0 };
     const studyDays = d >= 3 ? d - 1 : d;
     // Cada tema flojo suma un pomodoro de repaso
@@ -1427,10 +1453,12 @@
       : '';
 
     box.innerHTML = plans.map(({ s, p }) => {
-      const [cls, label] = STATUS[p.kind];
+      let [cls, label] = STATUS[p.kind];
+      if (p.ev && !p.ev.final && p.kind === 'exam') label = `¡Hoy es el ${p.ev.name}!`;
+      if (p.ev && !p.ev.final && p.kind === 'past') label = 'Evaluación pasada';
       const color = subColor(s.id);
-      const pct = p.total ? Math.round(((p.total - p.left) / p.total) * 100) : 0;
-      const when = p.d === null ? 'Sin fecha de final' : examText(s.exam);
+      const pct = p.total ? Math.round((p.allDone / p.total) * 100) : 0;
+      const when = evalText(p.ev);
       const todayLine = p.target
         ? `<div class="plan-today-row"><b>${Math.min(p.done, 99)}</b><span>/ ${p.target} hoy</span>${p.done >= p.target ? '<em class="st ok">Hoy cumplido ✓</em>' : ''}</div>`
         : '';
@@ -1468,12 +1496,12 @@
         <article class="plan-card st-${cls}" data-plan="${s.id}">
           <header>
             <span class="dot" style="background:${color}"></span>
-            <div class="plan-title"><b>${esc(s.name)}</b><small>${when}</small></div>
+            <div class="plan-title"><b>${esc(s.name)}</b><small>${when} <button type="button" class="link parc-link" data-open-parc="${s.id}">+ parcial</button></small></div>
             <em class="st ${cls}">${label}</em>
             <button class="share-mini" data-share="${s.id}" title="Compartir en historias" aria-label="Compartir tu avance en ${esc(s.name)}"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
           </header>
           ${todayLine}
-          ${p.total ? `<div class="plan-progress"><span class="track-h"><i style="width:${pct}%;background:${color}"></i></span><small>${p.total - p.left} de ${p.total} temas listos</small></div>` : ''}
+          ${p.total ? `<div class="plan-progress"><span class="track-h"><i style="width:${pct}%;background:${color}"></i></span><small>${p.allDone} de ${p.total} temas listos</small></div>` : ''}
           ${next}
           ${all.length ? `${topicPanel(s, all)}
             <div class="map-legend"><span class="lv-ok">Lo tengo</span><span class="lv-meh">Más o menos</span><span class="lv-hard">Me cuesta</span><span class="lv-new">Sin ver</span><button class="link" data-how>¿Cómo funciona?</button></div>` : ''}
@@ -1490,6 +1518,7 @@
               <label>Pomodoros por tema<input type="number" min="1" max="12" value="${perTopicOf(s)}" data-per="${s.id}"></label>
               <label>Fecha del final<input type="date" value="${s.exam || ''}" min="${isoToday()}" data-exam="${s.id}"></label>
             </div>
+            ${parcialesBox(s)}
             <button type="button" class="danger-link" data-del-plan="${s.id}">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Borrar materia
             </button>
@@ -1506,7 +1535,8 @@
     const units = [];
     all.forEach((t, i) => { const u = t.unit || 'Temas'; let g = units.find((x) => x.u === u); if (!g) units.push(g = { u, ts: [] }); g.ts.push({ t, i }); });
     const selId = mapSel.get(s.id); const sel = all.find((t) => t.id === selId);
-    const rows = units.map((g, k) => `<div class="tp-row" data-u="${k}"><span class="tp-unit" title="${esc(g.u)}">${units.length > 1 ? (k + 1) + '. ' : ''}${esc(g.u)}</span>
+    const ev = nextEval(s), outOf = (u) => ev && ev.units && ev.units.length && !ev.units.includes(u);
+    const rows = units.map((g, k) => `<div class="tp-row${outOf(g.u) ? ' tp-out' : ''}" data-u="${k}" ${outOf(g.u) ? `title="No entra en el ${esc(ev.name)}"` : ''}><span class="tp-unit" title="${esc(g.u)}">${units.length > 1 ? (k + 1) + '. ' : ''}${esc(g.u)}</span>
         <div class="tp-cells">${g.ts.map(({ t, i }) => `<button class="tp-cell lv-${lvOf(t)}${t.id === selId ? ' sel' : ''}" data-map="${s.id}|${t.id}" title="${esc(t.name)}" aria-label="Tema ${i + 1}: ${esc(t.name)} · ${t.level ? LEVELS[t.level] : t.done ? 'Listo' : 'Sin ver'}">${i + 1}</button>`).join('')}</div></div>`).join('');
     const detail = sel ? `<div class="tp-detail">
         <small>${esc(sel.unit || 'Tema')}</small>
@@ -1554,6 +1584,23 @@
     });
     setTimeout(() => { if (box.isConnected) close(); }, 120000);
   }
+  function parcialesBox(s) {
+    const units = [...new Set(topicsOf(s).map((t) => t.unit || 'Temas'))];
+    const fmt = (iso) => { const [y, m, d] = iso.split('-'); return `${d}/${m}`; };
+    const list = parcialesOf(s).slice().sort((a, b) => a.date.localeCompare(b.date)).map((p) => `
+      <li><b>${esc(p.name)}</b><span>${fmt(p.date)} · ${p.units && p.units.length ? p.units.length + ' unidad' + (p.units.length > 1 ? 'es' : '') : 'todo'}</span>
+        <button type="button" class="del" data-del-parcial="${s.id}|${p.id}" aria-label="Borrar ${esc(p.name)}">×</button></li>`).join('');
+    const n = parcialesOf(s).length + 1;
+    return `<div class="parciales">
+      <h4>Parciales</h4>
+      ${list ? `<ul class="parc-list">${list}</ul>` : '<p class="hint sm">¿Tenés parciales? Cargalos y el plan apunta primero al parcial, con solo las unidades que entran.</p>'}
+      <form class="parc-form" data-add-parcial="${s.id}">
+        <div class="row"><input name="name" maxlength="24" value="${n}.º parcial" aria-label="Nombre del parcial"><input type="date" name="date" min="${isoToday()}" required aria-label="Fecha del parcial"></div>
+        ${units.length > 1 ? `<p class="parc-q">¿Qué unidades entran?</p><div class="parc-units">${units.map((u, i) => `<label><input type="checkbox" name="u" value="${esc(u)}" ${i < Math.ceil(units.length / 2) && n === 1 ? 'checked' : ''}> ${esc(u)}</label>`).join('')}</div>` : ''}
+        <button class="add sm" type="submit">+ Agregar parcial</button>
+      </form>
+    </div>`;
+  }
   function findTopic(ref) {
     const [sid, tid] = ref.split('|'); const s = subById(sid);
     return s ? { s, t: topicsOf(s).find((x) => x.id === tid) } : {};
@@ -1575,6 +1622,16 @@
     d.open ? openPlans.add(d.dataset.details) : openPlans.delete(d.dataset.details);
   }, true);
   $('#plan').addEventListener('submit', (e) => {
+    const pf = e.target.closest('[data-add-parcial]');
+    if (pf) {
+      e.preventDefault();
+      const s = subById(pf.dataset.addParcial); if (!s) return;
+      const date = pf.elements.date.value; if (!date) return;
+      const units = [...pf.querySelectorAll('input[name=u]:checked')].map((x) => x.value);
+      (s.parciales ||= []).push({ id: 'p' + Date.now().toString(36), name: (pf.elements.name.value || 'Parcial').trim().slice(0, 24), date, units });
+      openPlans.add(s.id); saveSubjects(); renderSubjects(); renderPlan(); renderStats();
+      return;
+    }
     const f = e.target.closest('[data-add-topic]'); if (!f) return;
     e.preventDefault();
     const s = subById(f.dataset.addTopic); const input = f.querySelector('input');
@@ -1624,6 +1681,13 @@
       const [sid, tid, lv] = sl.dataset.setlv.split('|'); const { t } = findTopic(sid + '|' + tid); if (!t) return;
       if (t.level === lv) { delete t.level; t.done = false; } else { t.level = lv; t.done = lv !== 'hard'; }
       saveSubjects(); renderPlan(); return;
+    }
+    const op = e.target.closest('[data-open-parc]');
+    if (op) { const det = document.querySelector(`[data-details="${op.dataset.openParc}"]`); if (det) { det.open = true; openPlans.add(op.dataset.openParc); const f = det.querySelector('.parc-form input[type=date]'); f?.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => f?.focus(), 350); } return; }
+    const dp = e.target.closest('[data-del-parcial]');
+    if (dp) {
+      const [sid, pid] = dp.dataset.delParcial.split('|'); const s = subById(sid); if (!s) return;
+      s.parciales = parcialesOf(s).filter((p) => p.id !== pid); saveSubjects(); renderSubjects(); renderPlan(); renderStats(); return;
     }
     const lvb = e.target.closest('[data-level]');
     if (lvb) {
@@ -1762,7 +1826,7 @@
     const lead = (new Date(y, m, 1).getDay() + 6) % 7; // la semana arranca el lunes
     const nDays = new Date(y, m + 1, 0).getDate();
     const exams = {};
-    for (const s of subjects) if (s.exam) { const [ey, em, ed] = s.exam.split('-').map(Number); (exams[`${ey}-${em - 1}-${ed}`] ||= []).push(s); }
+    for (const s of subjects) for (const iso of [s.exam, ...parcialesOf(s).map((p) => p.date)].filter(Boolean)) { const [ey, em, ed] = iso.split('-').map(Number); (exams[`${ey}-${em - 1}-${ed}`] ||= []).push(s); }
     const todayK = dayKey(now);
     let cells = '';
     for (let i = 0; i < lead; i++) cells += '<span class="cal-c empty"></span>';
@@ -1783,7 +1847,7 @@
       const subs = Object.entries(per).map(([id, n]) => `<span class="cal-sub"><i style="background:${subColor(id)}"></i>${id ? esc(subById(id).name) : 'Sin materia'} · ${n}</span>`).join('');
       detail = `<div class="cal-detail"><b>${date}</b>`
         + (st ? `<span>${st.n} pomodoro${st.n > 1 ? 's' : ''} · ${st.min} min de foco</span>${subs}` : '<span>Sin pomodoros este día.</span>')
-        + ex.map((x) => `<span class="cal-ex">📌 Final de <b>${esc(x.name)}</b></span>`).join('') + '</div>';
+        + ex.map((x) => `<span class="cal-ex">📌 Examen de <b>${esc(x.name)}</b></span>`).join('') + '</div>';
     }
     const monthN = Object.keys(byDay).filter((k) => k.startsWith(`${y}-${m}-`)).length;
     box.innerHTML = `<div class="cal-head"><button class="cal-nav" data-cal="-1" aria-label="Mes anterior">‹</button>`
@@ -2100,7 +2164,7 @@
   // ---------- Guía rápida ----------
   const GUIDE = [
     ['1', 'Cargá tu materia', 'Escribí la materia y la fecha del final o parcial. Si está en el catálogo (probá "Física 03"), Foco la separa en unidades y temas del programa oficial. Está en ⚙ › Materias.'],
-    ['2', 'Mirá tu plan de hoy', 'Foco reparte los temas hasta el final y te dice cuántos pomodoros hacer hoy. El día antes queda libre para repasar.'],
+    ['2', 'Mirá tu plan de hoy', 'Foco reparte los temas hasta tu próxima evaluación y te dice cuántos pomodoros hacer hoy. ¿Tenés parciales? Tocá «+ parcial» en la materia y elegí qué unidades entran.'],
     ['3', 'Elegí el tema y empezá', 'Tocá Estudiar en «Próximo tema», o elegí cualquier tema en el selector debajo del reloj (o con ▶ en la lista). Después tocá Empezar.'],
     ['4', 'Contá cómo te fue', 'Al terminar elegí Lo entendí (pasás al siguiente), Más o menos (avanzás pero vuelve a repaso) o Me cuesta (le das otro pomodoro). Lo flojo aparece en «Para repasar».'],
     ['5', 'Descansá', 'Después de cada pomodoro viene un descanso corto, y cada 4 uno largo. Si necesitás más, tocá +5 min.'],
