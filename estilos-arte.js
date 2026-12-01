@@ -80,7 +80,19 @@ function bgStars(n, cls = 'bs') {
   seed = 3;
   return Array.from({ length: n }, (_, i) => `<circle class="${cls}${i % 5 ? '' : ' tw'}" cx="${R(rnd() * 400)}" cy="${R(rnd() * 800)}" r="${R(0.6 + rnd() * 1.4)}" style="animation-delay:${R(rnd() * 4)}s"/>`).join('');
 }
+// Ambientes con foto: partículas animadas que le dan vida a la escena
+function particles(n, cls, s0) {
+  seed = s0;
+  return Array.from({ length: n }, () => `<circle class="${cls}" cx="${R(rnd() * 400)}" cy="${R(rnd() * 800)}" r="${R(0.8 + rnd() * 2.2)}" style="animation-delay:${R(-rnd() * 12)}s;animation-duration:${R(8 + rnd() * 10)}s"/>`).join('');
+}
 const BG = {
+  bosque: () => `<defs><linearGradient id="ray" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient></defs>
+    <g class="fo-rays"><polygon points="60,-20 130,-20 330,800 190,800" fill="url(#ray)"/><polygon points="170,-20 210,-20 380,800 300,800" fill="url(#ray)"/><polygon points="-40,-20 10,-20 150,800 60,800" fill="url(#ray)"/></g>
+    <g class="fo-mist"><ellipse cx="120" cy="690" rx="260" ry="70"/><ellipse cx="330" cy="740" rx="230" ry="60"/></g>
+    ${particles(26, 'fo-fly', 21)}`,
+  biblioteca: () => `<defs><radialGradient id="lamp" cx=".22" cy=".12" r=".7"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".42"/><stop offset=".5" stop-color="#ff9d4a" stop-opacity=".1"/><stop offset="1" stop-color="#ff9d4a" stop-opacity="0"/></radialGradient></defs>
+    <rect class="bi-lamp" width="400" height="800" fill="url(#lamp)"/>
+    ${particles(46, 'bi-dust', 33)}`,
   quantum: () => `${bgStars(70)}<g class="bq" transform="translate(200 330)">${[0, 60, 120].map((r) => `<path transform="rotate(${r})" d="${ellipse(200, 66)}"/>`).join('')}</g>`,
   fisica: () => {
     let s = '';
