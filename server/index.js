@@ -13,6 +13,7 @@ admin.initializeApp({ databaseURL: process.env.DATABASE_URL || 'https://foco-est
 const PRICE = Number(process.env.PRICE || 1200);           // pesos, pago único
 const MP_TOKEN = process.env.MP_ACCESS_TOKEN;               // secreto (Secret Manager)
 const MP_WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET;    // opcional: firma de los avisos
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';    // opcional: asistente IA para bloqueos
 const SITE = (process.env.SITE_URL || 'https://focoestudio.app').replace(/\/$/, '');
 const ORIGINS = new Set([SITE, 'https://www.focoestudio.app', 'http://localhost:8765', 'http://127.0.0.1:8765']);
 
@@ -93,10 +94,70 @@ functions.http('api', async (req, res) => {
   res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(204).send('');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
-  if (!MP_TOKEN) return res.status(503).json({ error: 'El cobro todavía no está configurado.' });
   const path = req.path.replace(/\/+$/, '');
+  if (path !== '/coach' && !MP_TOKEN) return res.status(503).json({ error: 'El cobro todavía no está configurado.' });
 
   try {
+    if (path === '/coach') {
+      // Asistente proactivo para destrabar sesiones (requiere usuario autenticado, incluso anónimo)
+      const m = (req.get('authorization') || '').match(/^Bearer (.+)$/);
+      if (!m) return res.status(401).json({ error: 'Falta token.' });
+      const u = await admin.auth().verifyIdToken(m[1]).catch(() => null);
+      if (!u) return res.status(401).json({ error: 'Sesión vencida.' });
+
+      const { subject = '', topic = '', signal = '', notes = [] } = req.body || {};
+      const cleanSub = String(subject).slice(0, 60);
+      const cleanTopic = String(topic).slice(0, 80);
+      const cleanSignal = String(signal).slice(0, 40);
+      const cleanNotes = Array.isArray(notes) ? notes.slice(-3).map((x) => String(x).slice(0, 80)) : [];
+
+      // Rate limit simple en RTDB: máx 1 consulta cada 20 s por usuario
+      const rlRef = admin.database().ref(`coach_rl/${u.uid}`);
+      const lastAt = Number((await rlRef.get()).val() || 0);
+      if (Date.now() - lastAt < 20000) return res.status(429).json({ error: 'Esperá unos segundos antes de pedir otra sugerencia.' });
+      await rlRef.set(Date.now());
+
+      if (GEMINI_API_KEY) {
+        const prompt = [
+          'Sos un coach de estudio breve, empático y práctico (español rioplatense, voseo).',
+          `Materia: ${cleanSub || 'general'}. Tema/tarea: ${cleanTopic || 'sin definir'}.`,
+          `Señal de bloqueo detectada: ${cleanSignal || 'dificultad para avanzar'}.`,
+          cleanNotes.length ? `Distracciones anotadas: ${cleanNotes.join(' | ')}.` : '',
+          'Respondé en JSON estricto con 2 campos: "message" (1 oración corta y empática) y "steps" (array de exactamente 3 micro-pasos accionables de <12 palabras cada uno para destrabarse en 10 minutos).'
+        ].filter(Boolean).join('\n');
+
+        const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 250, temperature: 0.5 }
+          })
+        });
+        if (gr.ok) {
+          const gj = await gr.json().catch(() => ({}));
+          const raw = gj.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed.message && Array.isArray(parsed.steps)) {
+              return res.json({ source: 'ai', message: String(parsed.message).slice(0, 220), steps: parsed.steps.slice(0, 3).map((s) => String(s).slice(0, 100)) });
+            }
+          } catch {}
+        }
+      }
+
+      // Fallback determinístico si no hay API key o falla la red
+      return res.json({
+        source: 'local',
+        message: cleanTopic ? `Parece que "${cleanTopic}" te está frenando. Achiquemos el objetivo:` : 'Noté varias interrupciones. Probemos destrabarlo en 10 minutos:',
+        steps: [
+          'Escribí en 1 línea qué parte exacta no entendés.',
+          'Hacé un bloque corto de 15 min solo leyendo un ejemplo resuelto.',
+          'Si sigue trabado, anotá la duda y pasá al siguiente subtema.'
+        ]
+      });
+    }
+
     if (path === '/quote') {
       await userFrom(req);
       const promo = await promoFor(req.body?.code);

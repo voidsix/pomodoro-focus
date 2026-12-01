@@ -28,7 +28,7 @@ const REASONS = {
   sounds: 'Ese sonido es Pro · escuchaste una muestra',
   freqs: 'Esa frecuencia es Pro · escuchaste una muestra',
   music: 'Esa música es Pro · escuchaste una muestra',
-  skins: 'Ese estilo es Pro · lo viste unos segundos'
+  skins: 'Ese tema es Pro · lo viste unos segundos'
 };
 // Todas las funciones son gratis; Pro es personalización (y bancar el proyecto)
 const PERKS = [

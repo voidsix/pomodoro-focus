@@ -29,8 +29,20 @@
   const LABELS = { focus: 'Tiempo de foco', short: 'Descanso corto', long: 'Descanso largo' };
   const DEFAULTS = {
     focus: 25, short: 5, long: 15, every: 4, autoStart: false, sound: true, notify: false,
-    ambient: 'none', ambientVol: 50, ambientBreaks: false, music: 'none', musicVol: 45, freq: 'none', freqVol: 60, alarm: 'bell', skin: 'mar'
+    ambient: 'none', ambientVol: 50, ambientBreaks: false, music: 'none', musicVol: 45, freq: 'none', freqVol: 60, alarm: 'bell', skin: 'mar', style: 'clasico'
   };
+  const STYLES = [
+    { id: 'clasico', name: 'Clásico', desc: 'ondas suaves', icon: '🌊' },
+    { id: 'minimalista', name: 'Minimalista', desc: 'limpio, sin ondas', icon: '◻' },
+    { id: 'bosque', name: 'Bosque', desc: 'selva oscura inmersiva', icon: '🌲' },
+    { id: 'biblioteca', name: 'Biblioteca', desc: 'escritorio cálido', icon: '🪔' },
+    { id: 'programacion', name: 'Programación', desc: 'código y terminal', icon: '💻' },
+    { id: 'quantum', name: 'Quantum', desc: 'órbitas y puntos', icon: '⚛' },
+    { id: 'fisica', name: 'Física', desc: 'vectores y campo', icon: '🧲' },
+    { id: 'matematica', name: 'Matemática', desc: 'hoja cuadriculada', icon: '📐' },
+    { id: 'biologia', name: 'Biología', desc: 'trama orgánica', icon: '🧬' },
+    { id: 'medieval', name: 'Medieval', desc: 'tinta y serif clásica', icon: '📜' }
+  ];
   const SKINS = [
     { id: 'mar', name: 'Mar', desc: 'verde agua', bg: '#04141a', a: ['#1fcab5', '#2a9fd8'] },
     { id: 'noche', name: 'Noche', desc: 'azul violeta', bg: '#0a0b10', a: ['#5b7cfa', '#9b6cf6'] },
@@ -131,6 +143,7 @@
   function pause() {
     clearInterval(timer); timer = null;
     if (endAt) remaining = Math.max(0, endAt - Date.now());
+    if (mode === 'focus' && remaining < total() - 5000) emitSignal('pause', { elapsed: total() - remaining });
     persist(); render(); updateAmbient();
   }
   function setMode(m, keepCycle = true) {
@@ -764,7 +777,72 @@
     settings.ambientBreaks = e.target.checked; store.set('settings', settings); updateAmbient();
   });
 
-  // ---------- Estilo ----------
+  // ---------- Temas y Estilos ----------
+  const STYLE_HERO_ART = {
+    programacion: {
+      tags: ['const focus = () => true;', 'while (studying) { commit(); }', 'O(log n)', 'async function solve()', 'git push origin main', '0x7F · 10110101', 'if (!done) retry();', 'export default App;'],
+      svg: '<svg class="st-svg" viewBox="0 0 800 500" preserveAspectRatio="none"><path d="M90 120 L40 250 L90 380" /><path d="M710 120 L760 250 L710 380" /><path class="alt" d="M440 80 L360 420" /></svg>',
+      dial: [
+        [100, 32, '{ }'], [168, 103, '=>'], [100, 174, '</>'], [32, 103, 'fn()'],
+        [148, 55, '&&'], [148, 151, '||'], [52, 151, '0x'], [52, 55, 'λ']
+      ]
+    },
+    matematica: {
+      tags: ['∫ f(x) dx', 'e^{iπ} + 1 = 0', '∑ n=1..∞', '∂f/∂x', 'lim x→∞', '√(a² + b²)', '∇ × F', 'π ≈ 3.14159'],
+      svg: '<svg class="st-svg" viewBox="0 0 800 500" preserveAspectRatio="none"><path d="M0 250 Q100 90 200 250 T400 250 T600 250 T800 250" /><path class="alt" d="M0 250 Q100 410 200 250 T400 250 T600 250 T800 250" /></svg>',
+      dial: [
+        [100, 32, 'π/2'], [168, 103, '0'], [100, 174, '3π/2'], [32, 103, 'π'],
+        [148, 55, '∫'], [148, 151, '∑'], [52, 151, '∂'], [52, 55, '∞']
+      ]
+    },
+    quantum: {
+      tags: ['|ψ⟩ = α|0⟩ + β|1⟩', 'iħ ∂ψ/∂t = Ĥψ', 'Δx·Δp ≥ ħ/2', 'E = hν', '⟨φ|ψ⟩', 'Ĥ|n⟩ = Eₙ|n⟩'],
+      svg: '<svg class="st-svg" viewBox="0 0 600 600"><ellipse cx="300" cy="300" rx="250" ry="95" transform="rotate(28 300 300)"/><ellipse class="alt" cx="300" cy="300" rx="250" ry="95" transform="rotate(-28 300 300)"/></svg>',
+      dial: [
+        [100, 32, '|0⟩'], [168, 103, '|+⟩'], [100, 174, '|1⟩'], [32, 103, '|-⟩'],
+        [148, 55, 'ψ'], [148, 151, 'ħ'], [52, 151, 'Δ'], [52, 55, 'λ']
+      ]
+    },
+    fisica: {
+      tags: ['F = m·a', 'E = mc²', 'τ = r × F', 'p = m·v', 'λ = h/p', 'ω = 2πf', '∇·E = ρ/ε₀'],
+      svg: '<svg class="st-svg" viewBox="0 0 800 500"><path d="M60 410 Q320 60 740 360" /><path class="alt" d="M120 120 L260 80 M540 420 L680 350 M120 380 L230 330" /></svg>',
+      dial: [
+        [100, 32, '0°'], [166, 103, '90°'], [100, 174, '180°'], [34, 103, '270°'],
+        [148, 55, 'F⃗'], [148, 151, 'v⃗'], [52, 151, 'a⃗'], [52, 55, 'E']
+      ]
+    },
+    biologia: {
+      tags: ['ADN · A-T / C-G', 'ATP → ADP + Pᵢ', 'C₆H₁₂O₆', 'ARN mensajero', 'MITOSIS', 'ÓSMOSIS'],
+      svg: '<svg class="st-svg" viewBox="0 0 800 500" preserveAspectRatio="none"><path d="M0 180 C160 60, 240 300, 400 180 C560 60, 640 300, 800 180" /><path class="alt" d="M0 240 C160 360, 240 120, 400 240 C560 360, 640 120, 800 240" /></svg>',
+      dial: [
+        [100, 32, 'A'], [168, 103, 'T'], [100, 174, 'G'], [32, 103, 'C'],
+        [148, 55, '✦'], [148, 151, '✦'], [52, 151, '✦'], [52, 55, '✦']
+      ]
+    },
+    medieval: {
+      tags: ['TEMPUS FUGIT', 'CARPE DIEM', 'ORA ET LABORA', 'SCIENTIA POTESTAS EST'],
+      svg: '<svg class="st-svg" viewBox="0 0 600 600"><circle cx="300" cy="300" r="245"/><circle class="alt" cx="300" cy="300" r="215"/><path class="alt" d="M300 35 L300 565 M35 300 L565 300"/></svg>',
+      dial: [
+        [100, 32, 'XII'], [168, 103, 'III'], [100, 174, 'VI'], [32, 103, 'IX'],
+        [135, 42, 'I'], [158, 66, 'II'], [158, 138, 'IV'], [135, 163, 'V'],
+        [65, 163, 'VII'], [42, 138, 'VIII'], [42, 66, 'X'], [65, 42, 'XI']
+      ]
+    }
+  };
+  function renderStyleArt(id) {
+    const heroArt = $('#style-art'), dialArt = $('#dial-art');
+    const cfg = STYLE_HERO_ART[id];
+    if (heroArt) {
+      heroArt.innerHTML = cfg
+        ? `${cfg.svg}${cfg.tags.map((t, i) => `<span class="st-tag t${i % 8}">${esc(t)}</span>`).join('')}`
+        : '';
+    }
+    if (dialArt) {
+      dialArt.innerHTML = cfg
+        ? cfg.dial.map(([x, y, txt]) => `<text x="${x}" y="${y}" text-anchor="middle">${esc(txt)}</text>`).join('')
+        : '';
+    }
+  }
   let skinPeek = null;
   function renderSkins() {
     if (!SKINS.some((s) => s.id === settings.skin) || (!pro && SKINS.find((s) => s.id === settings.skin).pro)) settings.skin = 'mar';
@@ -774,6 +852,17 @@
         <span class="swatch" style="background:radial-gradient(120% 140% at 20% 0%, ${s.a[0]}, transparent 60%), linear-gradient(135deg, ${s.a[0]}66, ${s.a[1]}), ${s.bg}"></span>
         <b>${s.name}${s.pro ? '<i class="pro-tag">PRO</i>' : ''}</b><span>${s.desc}</span>
       </button>`).join('');
+    if (!STYLES.some((s) => s.id === settings.style)) settings.style = 'clasico';
+    document.documentElement.dataset.style = settings.style;
+    renderStyleArt(settings.style);
+    const stBox = $('#styles');
+    if (stBox) {
+      stBox.innerHTML = STYLES.map((s) => `
+        <button class="chip" data-style-opt="${s.id}" aria-pressed="${s.id === settings.style}">
+          <span class="style-ico" aria-hidden="true">${s.icon}</span>
+          <b>${s.name}</b><span>${s.desc}</span>
+        </button>`).join('');
+    }
   }
   $('#skins').addEventListener('click', (e) => {
     const b = e.target.closest('[data-skin]'); if (!b) return;
@@ -786,6 +875,11 @@
     }
     settings.skin = b.dataset.skin; store.set('settings', settings);
     renderSkins(); render();
+  });
+  $('#styles')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-style-opt]'); if (!b) return;
+    settings.style = b.dataset.styleOpt; store.set('settings', settings);
+    renderSkins();
   });
 
   function alertDone(msg) {
@@ -849,6 +943,7 @@
   el.reset.addEventListener('click', () => { pause(); bonus = 0; remaining = total(); persist(); render(); });
   el.skip.addEventListener('click', () => {
     const wasFocus = mode === 'focus';
+    if (wasFocus && remaining < total() - 5000) emitSignal('skip', { elapsed: total() - remaining });
     if (wasFocus) setMode('short');
     else { if (mode === 'long') cycle = 0; setMode('focus'); }
   });
@@ -872,8 +967,30 @@
     if (curTopic) { const { t } = findTopic(curTopic); if (!t || t.name !== el.task.value.trim()) { curTopic = ''; store.set('topic', ''); renderTopicSel(); } }
   });
 
-  // ---------- Estado público para las salas de estudio (rooms.js) ----------
+  // ---------- Estado público para las salas de estudio (rooms.js) y coach (coach.js) ----------
   // Se publica en window.__focoState y como evento; rooms.js decide cuándo subirlo.
+  function emitSignal(type, extra = {}) {
+    const s = subById(currentSub);
+    window.dispatchEvent(new CustomEvent('foco:signal', {
+      detail: { type, subject: s ? s.name : '', subjectId: currentSub, task: el.task.value.trim(), ...extra }
+    }));
+  }
+  window.addEventListener('foco:coach-apply', (e) => {
+    const { preset, taskText } = e.detail || {};
+    if (preset === 'suave') {
+      const p = PRESETS.find((x) => x.id === 'suave');
+      if (p) {
+        Object.assign(settings, { focus: p.focus, short: p.short, long: p.long, every: p.every });
+        store.set('settings', settings); fillForm(); renderPresets();
+        if (!timer) { mode = 'focus'; remaining = total(); persist(); render(); }
+      }
+    }
+    if (typeof taskText === 'string' && taskText.trim()) {
+      el.task.value = taskText.trim().slice(0, 80);
+      store.set('task', el.task.value);
+      curTopic = ''; store.set('topic', ''); renderTopicSel(); render();
+    }
+  });
   function emitState() {
     const s = subById(currentSub);
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);
@@ -882,7 +999,7 @@
       mode, running: !!timer, endAt: timer ? endAt : null,
       remaining: Math.round(remaining / 1000) * 1000,
       started: !!timer || remaining < total() - 1000,
-      sub: s ? s.name : '', task: el.task.value.trim(), today
+      sub: s ? s.name : '', subId: currentSub, task: el.task.value.trim(), today
     };
     window.__focoState = detail;
     window.dispatchEvent(new CustomEvent('foco:state', { detail }));
@@ -1113,6 +1230,72 @@
   // Para cada materia con final: temas que faltan × pomodoros por tema, repartidos en los días
   // que quedan. El día antes del final queda libre para repasar (si hay 3 días o más).
   const openPlans = new Set();
+  let planView = store.get('plan-view', 'cards');
+  let planCalMonth = null;
+  let planCalDay = isoToday();
+  const addDaysIso = (iso, n) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const x = new Date(y, m - 1, d + n);
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  };
+  function buildPlanSchedule() {
+    const byDate = {}; // iso -> [{ s, color, kind: 'topics'|'review'|'exam', topics: [] }]
+    const today = isoToday();
+    const push = (iso, entry) => { (byDate[iso] ||= []).push(entry); };
+    for (const s of subjects) {
+      const p = planFor(s);
+      if (p.d === null || p.d < 0) continue;
+      const color = subColor(s.id);
+      if (s.exam) push(s.exam, { s, color, kind: 'exam', topics: [] });
+      if (p.d === 0) continue;
+      const pending = topicsOf(s).filter((t) => !t.done);
+      const studyDays = p.studyDays || (p.d >= 3 ? p.d - 1 : p.d);
+      if (p.d >= 3) push(addDaysIso(today, p.d - 1), { s, color, kind: 'review', topics: p.weak.slice(0, 4) });
+      if (!pending.length) continue;
+      for (let i = 0; i < pending.length; i++) {
+        const dayIdx = Math.min(studyDays - 1, Math.floor((i * studyDays) / pending.length));
+        const iso = addDaysIso(today, dayIdx);
+        let slot = (byDate[iso] ||= []).find((x) => x.s.id === s.id && x.kind === 'topics');
+        if (!slot) { slot = { s, color, kind: 'topics', topics: [] }; byDate[iso].push(slot); }
+        slot.topics.push(pending[i]);
+      }
+    }
+    return byDate;
+  }
+  function loadSamplePlan() {
+    const today = isoToday();
+    const mk = (name, days, items) => ({
+      id: 'demo-' + Math.random().toString(36).slice(2, 7),
+      name,
+      exam: addDaysIso(today, days),
+      perTopic: 2,
+      topics: items.map(([unit, tname], i) => ({
+        id: 'dt-' + i + '-' + Math.random().toString(36).slice(2, 5),
+        unit, name: tname, done: false, pomos: 0
+      }))
+    });
+    subjects.push(
+      mk('Análisis II', 9, [
+        ['Funciones de varias variables', 'Límites y continuidad en R²'],
+        ['Funciones de varias variables', 'Derivadas parciales y plano tangente'],
+        ['Funciones de varias variables', 'Diferenciabilidad y regla de la cadena'],
+        ['Extremos', 'Puntos críticos y Hessiano'],
+        ['Extremos', 'Multiplicadores de Lagrange'],
+        ['Integrales múltiples', 'Integrales dobles y cambio de orden'],
+        ['Integrales múltiples', 'Coordenadas polares y aplicaciones']
+      ]),
+      mk('Física (03)', 13, [
+        ['Cinemática', 'MRU, MRUV y gráficos x(t), v(t)'],
+        ['Cinemática', 'Tiro oblicuo y movimiento circular'],
+        ['Dinámica', 'Leyes de Newton y diagrama de cuerpo libre'],
+        ['Dinámica', 'Rozamiento y cuerpos vinculados'],
+        ['Energía', 'Trabajo, energía cinética y potencial'],
+        ['Energía', 'Conservación de la energía mecánica']
+      ])
+    );
+    if (!currentSub) currentSub = subjects[0].id;
+    saveSubjects(); renderSubjects(); renderPlan(); renderStats();
+  }
   const topicsOf = (s) => (Array.isArray(s.topics) ? s.topics : (s.topics = []));
   const perTopicOf = (s) => s.perTopic || 3;
   const doneToday = (subId) => { const k = dayKey(Date.now()); return log.filter((x) => x.sub === subId && dayKey(x.ts) === k).length; };
@@ -1139,12 +1322,93 @@
     exam: ['ok', '¡Hoy es el final!'], notopics: ['muted', 'Faltan los temas'], nodate: ['muted', 'Sin fecha'], past: ['muted', 'Final pasado']
   };
 
+  function renderPlanCalendar(box, top) {
+    const now = new Date();
+    if (!planCalMonth) planCalMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const y = planCalMonth.getFullYear(), m = planCalMonth.getMonth();
+    const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    const nDays = new Date(y, m + 1, 0).getDate();
+    const today = isoToday();
+    const sched = buildPlanSchedule();
+    const hasScheduled = Object.keys(sched).length > 0;
+    if (!hasScheduled) {
+      top.innerHTML = '';
+      box.innerHTML = `<div class="plan-cal-empty">
+        <p class="empty">Para ver el calendario con temas desglosados, cargá materias con fecha de final y temas (o probá un ejemplo).</p>
+        <div class="plan-cal-empty-acts">
+          <button type="button" class="add" data-sample-plan>Cargar ejemplo</button>
+          <button type="button" class="ghost" data-open-tab="materias">Cargar mis materias</button>
+        </div>
+      </div>`;
+      return;
+    }
+
+    let cells = '';
+    for (let i = 0; i < lead; i++) cells += '<span class="pcal-c empty"></span>';
+    for (let dd = 1; dd <= nDays; dd++) {
+      const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+      const entries = sched[iso] || [];
+      const topicCount = entries.reduce((n, e) => n + (e.kind === 'topics' ? e.topics.length : 0), 0);
+      const hasExam = entries.some((e) => e.kind === 'exam');
+      const hasReview = entries.some((e) => e.kind === 'review');
+      const dots = [...new Map(entries.map((e) => [e.s.id, e.color])).values()]
+        .slice(0, 4).map((c) => `<i style="background:${c}"></i>`).join('');
+      const badge = hasExam ? '📌' : topicCount ? `${topicCount}` : hasReview ? '↻' : '';
+      cells += `<button type="button" class="pcal-c${iso === today ? ' today' : ''}${iso === planCalDay ? ' sel' : ''}${entries.length ? ' has' : ''}${hasExam ? ' exam' : ''}" data-pcal-day="${iso}">
+        <span class="pcal-n">${dd}</span>
+        ${badge ? `<small class="pcal-b">${badge}</small>` : ''}
+        ${dots ? `<span class="pcal-dots">${dots}</span>` : ''}
+      </button>`;
+    }
+
+    const [sy, sm, sd] = planCalDay.split('-').map(Number);
+    const dayTitle = new Date(sy, sm - 1, sd).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const dayEntries = sched[planCalDay] || [];
+    const detail = dayEntries.length ? dayEntries.map((e) => {
+      if (e.kind === 'exam') {
+        return `<div class="pcal-sub exam"><span class="dot" style="background:${e.color}"></span><b>${esc(e.s.name)}</b><em>📌 Día del final</em></div>`;
+      }
+      if (e.kind === 'review') {
+        return `<div class="pcal-sub">
+          <div class="pcal-sub-h"><span class="dot" style="background:${e.color}"></span><b>${esc(e.s.name)}</b><small>Día de repaso</small></div>
+          ${e.topics.length ? `<ul class="pcal-topics">${e.topics.map((t) => `<li><span>${esc(t.name)}</span><button type="button" class="chip-sm" data-study="${e.s.id}|${t.id}">Repasar</button></li>`).join('')}</ul>`
+            : '<p class="pcal-note">Repaso general de la materia antes del final.</p>'}
+        </div>`;
+      }
+      return `<div class="pcal-sub">
+        <div class="pcal-sub-h"><span class="dot" style="background:${e.color}"></span><b>${esc(e.s.name)}</b><small>${e.topics.length} ${e.topics.length === 1 ? 'tema' : 'temas'}</small></div>
+        <ul class="pcal-topics">${e.topics.map((t) => `
+          <li class="${t.done ? 'done' : ''}">
+            <label><input type="checkbox" data-toggle="${e.s.id}|${t.id}" ${t.done ? 'checked' : ''}><span>${t.unit ? `<em>${esc(t.unit)} · </em>` : ''}${esc(t.name)}</span></label>
+            <button type="button" class="t-play" data-study="${e.s.id}|${t.id}" title="Estudiar este tema" aria-label="Estudiar ${esc(t.name)}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+          </li>`).join('')}
+        </ul>
+      </div>`;
+    }).join('') : '<p class="pcal-note">Sin temas asignados para este día. Tocá cualquier día con puntos de color para ver el desglose.</p>';
+
+    box.innerHTML = `
+      <div class="pcal">
+        <div class="cal-head">
+          <button type="button" class="cal-nav" data-pcal-nav="-1" aria-label="Mes anterior">‹</button>
+          <b>${MESES[m]} ${y}</b>
+          <button type="button" class="cal-nav" data-pcal-nav="1" aria-label="Mes siguiente">›</button>
+        </div>
+        <div class="pcal-grid">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((w) => `<span class="cal-w">${w}</span>`).join('')}${cells}</div>
+        <div class="pcal-detail">
+          <div class="pcal-detail-h"><b>${dayTitle}${planCalDay === today ? ' · Hoy' : ''}</b></div>
+          ${detail}
+        </div>
+      </div>`;
+  }
+
   function renderPlan() {
     const box = $('#plan'), top = $('#plan-today'); if (!box) return;
+    document.querySelectorAll('[data-plan-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.planView === planView)));
     queueMicrotask(renderTopicSel);
+    if (planView === 'cal') { renderPlanCalendar(box, top); return; }
     if (!subjects.length) {
       top.innerHTML = '';
-      box.innerHTML = '<p class="empty">Primero cargá tus materias con la fecha del final.</p><button class="add plan-empty-btn" data-open-tab="materias">Cargar materias</button>';
+      box.innerHTML = '<p class="empty">Primero cargá tus materias con la fecha del final.</p><div class="plan-cal-empty-acts"><button class="add plan-empty-btn" data-open-tab="materias">Cargar materias</button><button type="button" class="ghost plan-empty-btn" data-sample-plan>Ver ejemplo</button></div>';
       return;
     }
     const order = (p) => (p.d === null ? 1e6 : p.d < 0 ? 2e6 : p.d);
@@ -1274,6 +1538,7 @@
       const b = e.target.closest('[data-rate]'); if (!b) return;
       const lv = b.dataset.rate;
       t.level = lv; t.done = lv !== 'hard'; t.rated = Date.now();
+      if (lv === 'hard') emitSignal('hard', { topicName: t.name, pomos: t.pomos || 1 });
       // Si lo entendiste (o más o menos), el próximo pomodoro va al tema siguiente
       if (t.done) {
         const nx = topicsOf(s).find((x) => !x.done);
@@ -1288,6 +1553,18 @@
     const [sid, tid] = ref.split('|'); const s = subById(sid);
     return s ? { s, t: topicsOf(s).find((x) => x.id === tid) } : {};
   }
+  $('#plan-sec').addEventListener('click', (e) => {
+    const pv = e.target.closest('[data-plan-view]');
+    if (pv) { planView = pv.dataset.planView; store.set('plan-view', planView); renderPlan(); return; }
+    const nav = e.target.closest('[data-pcal-nav]');
+    if (nav) {
+      planCalMonth = new Date(planCalMonth.getFullYear(), planCalMonth.getMonth() + Number(nav.dataset.pcalNav), 1);
+      renderPlan(); return;
+    }
+    const day = e.target.closest('[data-pcal-day]');
+    if (day) { planCalDay = day.dataset.pcalDay; renderPlan(); return; }
+    if (e.target.closest('[data-sample-plan]')) { loadSamplePlan(); return; }
+  });
   $('#plan').addEventListener('toggle', (e) => {
     const d = e.target.closest('[data-details]'); if (!d) return;
     d.open ? openPlans.add(d.dataset.details) : openPlans.delete(d.dataset.details);
@@ -1415,20 +1692,34 @@
   // ---------- Distracciones ----------
   const esc =(s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function renderNotes() {
-    el.notes.innerHTML = notes.length
+    const html = notes.length
       ? notes.map((n, i) => `<li><span>${esc(n.t)}</span><button data-del="${i}" aria-label="Quitar">×</button></li>`).join('')
       : '<li class="empty">Nada anotado. Bien ahí.</li>';
+    el.notes.innerHTML = html;
+    const rn = $('#rail-notes');
+    if (rn) rn.innerHTML = notes.length ? notes.slice(0, 5).map((n, i) => `<li><span>${esc(n.t)}</span><button data-del="${i}" aria-label="Quitar">×</button></li>`).join('') : '<li class="empty">Sin distracciones anotadas.</li>';
+  }
+  function addNoteText(raw) {
+    const t = String(raw || '').trim(); if (!t) return;
+    notes.unshift({ ts: Date.now(), t });
+    store.set('notes', notes); renderNotes();
+    emitSignal('note', { note: t });
   }
   el.noteForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const t = el.note.value.trim(); if (!t) return;
-    notes.unshift({ ts: Date.now(), t }); el.note.value = '';
-    store.set('notes', notes); renderNotes();
+    addNoteText(el.note.value); el.note.value = '';
   });
-  el.notes.addEventListener('click', (e) => {
+  $('#rail-note-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inp = $('#rail-note'); if (!inp) return;
+    addNoteText(inp.value); inp.value = '';
+  });
+  const handleNoteDel = (e) => {
     const b = e.target.closest('[data-del]'); if (!b) return;
     notes.splice(Number(b.dataset.del), 1); store.set('notes', notes); renderNotes();
-  });
+  };
+  el.notes.addEventListener('click', handleNoteDel);
+  $('#rail-notes')?.addEventListener('click', handleNoteDel);
 
   // ---------- Estadísticas ----------
   const dayKey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`; };
@@ -1533,9 +1824,12 @@
     const today = byDay[dayKey(Date.now())] || { n: 0, min: 0 };
     $('#s-today').textContent = today.n;
     $('#s-min').textContent = today.min;
+    if ($('#rail-today')) $('#rail-today').textContent = today.n;
+    if ($('#rail-min')) $('#rail-min').textContent = today.min;
 
     const { streak, today: didToday } = streakOf(byDay);
     $('#s-streak').textContent = streak;
+    if ($('#rail-streak')) $('#rail-streak').textContent = streak;
     renderStreak(streak, didToday, bestStreak(byDay));
     renderCal(byDay);
 
