@@ -1358,3 +1358,34 @@ body.zen .lounge-pill { display: none; }
 .parc-form .add { justify-self: start; }
 .parc-link { margin-left: 6px; font-size: 12.5px; }
 .tp-row.tp-out { opacity: .4; }
+
+/* ---------- Tema Claro (gratis: para estudiar de día o con mucha luz) ---------- */
+:root[data-skin=claro] {
+  color-scheme: light;
+  --bg: #f3f6f6; --surface: #ffffff; --surface-2: #edf2f2;
+  --border: rgba(12,44,48,.10); --border-2: rgba(12,44,48,.18);
+  --text: #0e2a2e; --muted: #4c6a6d;
+  --lv-new: rgba(12,44,48,.12);
+}
+:root[data-skin=claro] body { --a1: #0fa596; --a2: #2a7fd8; --accent: #0b8579; }
+:root[data-skin=claro] body[data-mode=short] { --a1: #23ad78; --a2: #0fa596; --accent: #13865a; }
+:root[data-skin=claro] body[data-mode=long] { --a1: #2a7fd8; --a2: #0fa596; --accent: #1d68bd; }
+:root[data-skin=claro] input, :root[data-skin=claro] select { color-scheme: light; }
+:root[data-skin=claro] .track { stroke: rgba(12,44,48,.07); }
+:root[data-skin=claro] #ticks line { stroke: rgba(12,44,48,.14); }
+:root[data-skin=claro] #ticks line.big { stroke: rgba(12,44,48,.32); }
+:root[data-skin=claro] .dots i { background: rgba(12,44,48,.16); }
+:root[data-skin=claro] .subject:hover, :root[data-skin=claro] .round:hover { border-color: rgba(12,44,48,.28); }
+:root[data-skin=claro] .st.muted { background: rgba(12,44,48,.06); }
+:root[data-skin=claro] .rate, :root[data-skin=claro] .opts-box, :root[data-skin=claro] .sheet-box { box-shadow: 0 24px 70px rgba(12,44,48,.18); }
+:root[data-skin=claro] .wave { opacity: .35; }
+:root[data-skin=claro] .sea .s1 path { opacity: .16; }
+:root[data-skin=claro] .sea .s2 path { opacity: .2; }
+:root[data-skin=claro] .streak-btn.lit { color: #d9731c; background: rgba(255,140,40,.12); }
+:root[data-skin=claro] .streak-btn.lit b { color: #b85a10; }
+:root[data-skin=claro] .modes button[aria-pressed=true] { background: var(--text); color: #fff; }
+:root[data-skin=claro] .st.ok { color: #137a52; background: rgba(35,173,120,.14); }
+:root[data-skin=claro] .st.warn { color: #8a5a00; background: rgba(232,170,60,.2); }
+:root[data-skin=claro] .st.bad { color: #b0471c; background: rgba(240,120,70,.16); }
+:root[data-skin=claro] .tp-cell { color: rgba(255,255,255,.95); }
+:root[data-skin=claro] .tp-cell.lv-new { color: var(--muted); }

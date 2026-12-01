@@ -47,6 +47,7 @@
     { id: 'mar', name: 'Mar', desc: 'verde agua', bg: '#04141a', a: ['#1fcab5', '#2a9fd8'] },
     { id: 'noche', name: 'Noche', desc: 'azul violeta', bg: '#0a0b10', a: ['#5b7cfa', '#9b6cf6'] },
     { id: 'bosque', name: 'Bosque', desc: 'verdes suaves', bg: '#08120c', a: ['#4fc27c', '#2aa89a'] },
+    { id: 'claro', name: 'Claro', desc: 'para estudiar de día', bg: '#f3f6f6', a: ['#0fa596', '#2a7fd8'] },
     { id: 'atardecer', name: 'Atardecer', desc: 'ámbar y durazno', bg: '#140d0a', a: ['#f0a35e', '#e57f8a'], pro: true },
     { id: 'lavanda', name: 'Lavanda', desc: 'lila sereno', bg: '#0f0c16', a: ['#b49cf5', '#7fa6f0'], pro: true },
     { id: 'grafito', name: 'Grafito', desc: 'blanco y negro', bg: '#0b0b0c', a: ['#d9dde3', '#8f97a3'], pro: true },
