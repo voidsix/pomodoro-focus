@@ -173,6 +173,7 @@
     mode = next; bonus = 0; remaining = total();
     persist(); render(); renderStats();
     if (wasFocus && !quiet) celebrateStreak();
+    if (wasFocus && !quiet) setTimeout(() => window.__focoInstall && !document.querySelector('.rate') && offerInstall(), 9000);
     document.body.classList.add('done');
     setTimeout(() => document.body.classList.remove('done'), 2000);
     if (settings.autoStart && !quiet) start(); else updateAmbient();
@@ -2104,7 +2105,8 @@
     ['5', 'Descansá', 'Después de cada pomodoro viene un descanso corto, y cada 4 uno largo. Si necesitás más, tocá +5 min.'],
     ['6', 'Concentrate', 'En ⚙ › Sonidos elegí un fondo (lluvia, olas…), música para estudiar o frecuencias suaves. El botón de pantalla completa activa el modo zen.'],
     ['7', 'Estudiá con amigos', 'En ⚙ › Amigos creá una sala y pasales el código: ven en qué está cada uno y se mandan aplausos.'],
-    ['8', 'Guardá todo en tu cuenta', 'Tocá «Foco» arriba a la izquierda para ver con qué cuenta de Google entraste. Con la misma cuenta tenés todo en el celu y en la compu.']
+    ['8', 'Guardá todo en tu cuenta', 'Tocá «Foco» arriba a la izquierda para ver con qué cuenta de Google entraste. Con la misma cuenta tenés todo en el celu y en la compu.'],
+    ['9', 'Instalala en el celu', 'Así la abrís desde el inicio como cualquier app. En Android aparece el aviso «Instalar»; en iPhone: Compartir › Agregar a inicio.']
   ];
   function openGuide() {
     document.querySelector('.guide')?.remove();
@@ -2168,6 +2170,54 @@
     document.body.appendChild(n);
     requestAnimationFrame(() => n.classList.add('on'));
     setTimeout(() => { n.classList.remove('on'); setTimeout(() => n.remove(), 500); }, 6000);
+  }
+
+  // ---------- Instalá Foco ----------
+  // Instalada vuelve mucho más gente. Se ofrece después del primer pomodoro (o en la 2.ª visita), nunca dentro de la app instalada.
+  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; window.dispatchEvent(new CustomEvent('foco:installable')); });
+  window.addEventListener('appinstalled', () => { installEvt = null; store.set('installed', Date.now()); document.querySelector('.install')?.remove(); });
+  const visits = (store.get('visits', 0) || 0) + 1; store.set('visits', visits);
+  function canOfferInstall() {
+    if (standalone() || store.get('installed', 0)) return false;
+    const off = store.get('install-off', 0);
+    if (off && Date.now() - off < 14 * 864e5) return false; // si dijo "ahora no", volvemos a preguntar en 2 semanas
+    return !!installEvt || isIOS;
+  }
+  function offerInstall(force = false) {
+    if (!force && !canOfferInstall()) return false;
+    if (standalone() || document.querySelector('.install, .rate, .onb') || !document.querySelector('#sheet[hidden]')) return false;
+    const ios = !installEvt && isIOS;
+    const box = document.createElement('div');
+    box.className = 'rate install'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Instalar Foco');
+    box.innerHTML = `<button class="rate-x" aria-label="Cerrar">×</button>
+      <div class="inst-head"><img src="icon-192.png" alt="" width="44" height="44"><div><b>Instalá Foco</b><span>Abrila desde el inicio como cualquier app, en pantalla completa y sin el navegador.</span></div></div>
+      ${ios ? `<ol class="inst-ios"><li>Tocá <b>Compartir</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> abajo en Safari</li><li>Elegí <b>Agregar a inicio</b></li></ol>
+        <div class="inst-actions"><button class="add sm" data-inst="ok">Entendido</button></div>`
+      : '<div class="inst-actions"><button class="ghost sm" data-inst="later">Ahora no</button><button class="add sm" data-inst="go">Instalar</button></div>'}`;
+    document.body.appendChild(box);
+    requestAnimationFrame(() => box.classList.add('on'));
+    const close = () => { box.classList.remove('on'); setTimeout(() => box.remove(), 350); };
+    box.addEventListener('click', async (e) => {
+      const act = e.target.closest('[data-inst]')?.dataset.inst;
+      if (e.target.closest('.rate-x') || act === 'later' || act === 'ok') { store.set('install-off', Date.now()); return close(); }
+      if (act === 'go' && installEvt) {
+        installEvt.prompt();
+        const { outcome } = await installEvt.userChoice.catch(() => ({}));
+        installEvt = null;
+        if (outcome !== 'accepted') store.set('install-off', Date.now());
+        close();
+      }
+    });
+    return true;
+  }
+  window.__focoInstall = () => offerInstall(true);
+  // 2.ª visita: ofrecer al rato de abrir. Primera visita: después del primer pomodoro (ver finish()).
+  if (visits >= 2) {
+    setTimeout(() => offerInstall(), 6000);
+    window.addEventListener('foco:installable', () => setTimeout(() => offerInstall(), 6000), { once: true });
   }
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {

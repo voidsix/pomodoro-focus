@@ -1316,3 +1316,13 @@ body.zen .lounge-pill { display: none; }
   body:not(.zen) main { grid-template-columns: minmax(340px, 30%) minmax(420px, 1fr) minmax(280px, 24%); }
   body:not(.zen) .desk-rail { display: grid; gap: 16px; grid-column: 3; grid-row: 1; position: sticky; top: 16px; margin: 16px 0; }
 }
+
+/* ---------- Instalá Foco ---------- */
+.install .inst-head { display: flex; align-items: center; gap: 12px; margin-right: 30px; }
+.install .inst-head img { flex: none; border-radius: 12px; }
+.install .inst-head div { display: grid; gap: 2px; }
+.install .inst-head b { font-size: 16px; }
+.install .inst-head span { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+.install .inst-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.inst-ios { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+.inst-ios svg { width: 16px; height: 16px; vertical-align: -3px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
