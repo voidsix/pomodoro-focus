@@ -1389,3 +1389,12 @@ body.zen .lounge-pill { display: none; }
 :root[data-skin=claro] .st.bad { color: #b0471c; background: rgba(240,120,70,.16); }
 :root[data-skin=claro] .tp-cell { color: rgba(255,255,255,.95); }
 :root[data-skin=claro] .tp-cell.lv-new { color: var(--muted); }
+
+/* ---------- Pedí tu materia ---------- */
+.cat-ask { margin: 10px 0 0; }
+.cat-ask-form { display: grid; gap: 8px; padding: 14px; border-radius: 16px; background: var(--surface-2); border: 1px dashed var(--border-2); }
+.cat-ask-form p { margin: 0; color: var(--muted); font-size: 14px; }
+.cat-ask-form p b { color: var(--text); }
+.cat-ask-form input { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
+.cat-ask-form .add { justify-self: start; }
+.cat-ask-ok { margin: 0; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--lv-ok) 12%, transparent); font-size: 14px; }

@@ -1143,8 +1143,44 @@
   const catFree = () => true; // el catálogo es gratis para todos
   const catBox = $('#cat-pick');
   let catResults = [];
+  // "¿No está tu materia? Pedila": los pedidos quedan en la base y así sabemos qué cargar primero
+  const askBox = $('#cat-ask');
+  let askOpen = false;
+  function renderAsk(q, found) {
+    const asked = store.get('asked', []);
+    if (q.length < 4) { askBox.hidden = true; askOpen = false; return; }
+    askBox.hidden = false;
+    if (asked.includes(norm(q))) { askBox.innerHTML = '<p class="cat-ask-ok">✓ Ya pediste esta materia. ¡Gracias! Te avisamos cuando esté.</p>'; return; }
+    if (found && !askOpen) { askBox.innerHTML = '<button type="button" class="link" data-ask-open>¿No es ninguna de estas? Pedí tu materia</button>'; return; }
+    askBox.innerHTML = `<form class="cat-ask-form" data-ask>
+        <p><b>${found ? 'Pedí tu materia' : 'No la tenemos todavía'}</b> · Pedila y la sumamos con su programa oficial. Mientras tanto podés cargarla igual y escribir tus temas a mano.</p>
+        <input name="name" maxlength="60" value="${esc(q)}" aria-label="Materia" required>
+        <input name="uni" maxlength="60" placeholder="Universidad y carrera (ej: UNLP Medicina)" aria-label="Universidad y carrera">
+        <button class="add sm" type="submit">Pedir materia</button>
+      </form>`;
+  }
+  askBox.addEventListener('click', (e) => { if (e.target.closest('[data-ask-open]')) { askOpen = true; renderAsk(el.subName.value.trim(), true); } });
+  askBox.addEventListener('submit', async (e) => {
+    const f = e.target.closest('[data-ask]'); if (!f) return;
+    e.preventDefault();
+    const name = f.elements.name.value.trim().slice(0, 60), uni = f.elements.uni.value.trim().slice(0, 60);
+    if (name.length < 2) return;
+    const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      const fb = await import('./fb.js');
+      await fb.ensureUser();
+      const { api, db } = await fb.firebase();
+      await api.push(api.ref(db, 'requests'), { name, uni, at: api.serverTimestamp() });
+      store.set('asked', [...store.get('asked', []), norm(name), norm(el.subName.value.trim())].slice(-50));
+      askBox.innerHTML = '<p class="cat-ask-ok">✓ ¡Listo! Pedido recibido. Mientras tanto, tocá «Agregar» y cargá tus temas a mano.</p>';
+    } catch {
+      btn.disabled = false; btn.textContent = 'Pedir materia';
+      toast('No se pudo enviar el pedido. Revisá tu conexión y probá de nuevo.');
+    }
+  });
   function renderCatPick() {
     catResults = searchCatalog(el.subName.value);
+    renderAsk(el.subName.value.trim(), catResults.length > 0);
     catBox.hidden = !catResults.length;
     catBox.innerHTML = catResults.map(({ c, picked }, k) => {
       const existing = subjects.find((s) => s.cat === c.id);
