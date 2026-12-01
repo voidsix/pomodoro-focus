@@ -46,7 +46,7 @@ function updateBtn() {
   btn.classList.toggle('on', !!pro);
   // Sin sesión, el botón también es la entrada a la cuenta (para recuperar la Pro en otro dispositivo)
   const signed = store.get('acct', false);
-  btn.textContent = pro ? 'Pro ✓' : signed ? 'Pro' : 'Pro · Entrar';
+  btn.textContent = pro ? 'Pro ✓' : signed ? 'Pro' : 'Entrar';
   btn.setAttribute('aria-label', pro ? 'Tu cuenta Foco Pro' : signed ? 'Conocé Foco Pro' : 'Entrar con tu cuenta o conocer Foco Pro');
 }
 // Tocar "Foco" muestra con qué cuenta de Google entraste (y la foto chiquita al lado del nombre)

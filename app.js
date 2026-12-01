@@ -1037,10 +1037,8 @@
     const s = subById(currentSub), d = s ? daysUntil(s.exam) : null;
     let msg = '';
     if (s && d !== null && d >= 0) {
-      const n = esc(s.name);
-      msg = d === 0 ? `¡Hoy es el final de <b>${n}</b>! Vos podés.`
-        : d === 1 ? `El final de <b>${n}</b> es <b>mañana</b>`
-        : `Faltan <b>${d} días</b> para el final de <b>${n}</b>`;
+      // Corto: entra al lado del nombre de la materia
+      msg = d === 0 ? '<b>¡Hoy es el final!</b>' : d === 1 ? 'Final <b>mañana</b>' : `Final en <b>${d} días</b>`;
     }
     el.countdown.innerHTML = msg;
     el.countdown.hidden = !msg;
@@ -1048,6 +1046,7 @@
   }
   // Elegí cualquier tema sin pasar por "Estudiar": el pomodoro cuenta para ese tema
   const LV_MARK = { ok: '✓ ', meh: '◐ ', hard: '● ' };
+  let freeTask = false; // eligió "Otra cosa" en el selector de tema
   function renderTopicSel() {
     const sel = $('#topic-sel'); if (!sel) return;
     const s = subById(currentSub); const all = s ? topicsOf(s) : [];
@@ -1057,11 +1056,13 @@
     const units = [];
     for (const t of all) { const u = t.unit || 'Temas'; let g = units.find((x) => x.u === u); if (!g) units.push(g = { u, ts: [] }); g.ts.push(t); }
     const opt = (t) => `<option value="${t.id}">${(LV_MARK[t.level] || (t.done ? '✓ ' : ''))}${esc(t.name)}</option>`;
-    sel.innerHTML = '<option value="">Elegí el tema… (o escribí otra cosa)</option>' +
-      (units.length > 1 ? units.map((g) => `<optgroup label="${esc(g.u)}">${g.ts.map(opt).join('')}</optgroup>`).join('') : all.map(opt).join(''));
-    sel.value = csub === s.id && all.some((t) => t.id === ctid) ? ctid : '';
-    // Con un tema elegido no hace falta el campo de texto (sería el mismo nombre repetido)
-    el.task.hidden = !!sel.value;
+    sel.innerHTML = '<option value="">Elegí el tema que vas a estudiar…</option>' +
+      (units.length > 1 ? units.map((g) => `<optgroup label="${esc(g.u)}">${g.ts.map(opt).join('')}</optgroup>`).join('') : all.map(opt).join('')) +
+      '<option value="__free">Otra cosa (escribila)…</option>';
+    const onTopic = csub === s.id && all.some((t) => t.id === ctid);
+    sel.value = onTopic ? ctid : (freeTask || el.task.value.trim() ? '__free' : '');
+    // El campo de texto solo aparece si elegís "Otra cosa"
+    el.task.hidden = sel.value !== '__free';
   }
   function useTopic(ref) {
     const { s, t } = findTopic(ref); if (!s || !t) return;
@@ -1072,8 +1073,10 @@
   }
   $('#topic-sel').addEventListener('change', (e) => {
     const v = e.target.value;
+    freeTask = v === '__free';
+    if (freeTask) { curTopic = ''; store.set('topic', ''); el.task.value = ''; store.set('task', ''); el.task.hidden = false; el.task.focus(); return; }
     if (v) useTopic(currentSub + '|' + v);
-    else { curTopic = ''; store.set('topic', ''); }
+    else { curTopic = ''; store.set('topic', ''); el.task.hidden = true; }
   });
 
   function renderSubjects() {
@@ -1192,7 +1195,6 @@
     const order = new Map(c.units.map((u, i) => [u.name, i]));
     s.topics = list.map((t, i) => ({ t, i })).sort((a, b) => ((order.get(a.t.unit) ?? 99) - (order.get(b.t.unit) ?? 99)) || a.i - b.i).map((x) => x.t);
     if (scroll) { el.subName.value = ''; el.subDate.value = ''; catBox.hidden = true; catBox.innerHTML = ''; }
-    openPlans.add(s.id);
     setSubject(s.id); renderStats();
     if (scroll) { window.__focoOpts?.(false); document.getElementById('plan-sec').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
@@ -1317,7 +1319,7 @@
     return { ...base, kind, target, studyDays };
   }
   const STATUS = {
-    ok: ['ok', 'En ritmo'], warn: ['warn', 'Exigente'], bad: ['bad', 'Muy ajustado'],
+    ok: ['ok', 'En ritmo'], warn: ['warn', 'Ritmo alto'], bad: ['bad', 'A full'],
     ready: ['ok', 'Temas listos · repasá'], review: ['warn', 'Repasá los flojos'],
     exam: ['ok', '¡Hoy es el final!'], notopics: ['muted', 'Faltan los temas'], nodate: ['muted', 'Sin fecha'], past: ['muted', 'Final pasado']
   };
@@ -1416,7 +1418,8 @@
     const active = plans.filter(({ p }) => p.target > 0);
     const goal = active.reduce((n, { p }) => n + p.target, 0);
     const got = active.reduce((n, { p }) => n + Math.min(p.done, p.target), 0);
-    top.innerHTML = goal
+    // El total del día solo hace falta si hay más de una materia con plan (si no, repite lo de la tarjeta)
+    top.innerHTML = goal && active.length > 1
       ? `<div class="plan-goal"><b>${got}</b><span>/ ${goal}</span></div>
          <div class="plan-goal-txt"><strong>${got >= goal ? '¡Plan de hoy cumplido!' : 'pomodoros del plan de hoy'}</strong>
          <span class="track-h"><i style="width:${Math.min(100, (got / goal) * 100)}%"></i></span></div>`
@@ -1448,7 +1451,7 @@
         return `${head}
         <li class="${t.done ? 'done' : ''}">
           <label><input type="checkbox" data-toggle="${s.id}|${t.id}" ${t.done ? 'checked' : ''}><span>${esc(t.name)}</span></label>
-          ${t.pomos ? `<small class="t-pomos">${t.pomos} 🍅</small>` : ''}
+          ${t.pomos ? `<small class="t-pomos">${t.pomos} pomo${t.pomos > 1 ? 's' : ''}</small>` : ''}
           <button class="lv-btn lv-${t.level || 'new'}" data-level="${s.id}|${t.id}" title="${t.level ? LEVELS[t.level] : 'Sin ver'} · tocá para cambiar" aria-label="Estado: ${t.level ? LEVELS[t.level] : 'sin ver'}. Tocá para cambiar"></button>
           <button class="t-play" data-study="${s.id}|${t.id}" title="Estudiar este tema" aria-label="Estudiar ${esc(t.name)}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
           <button class="del" data-del-topic="${s.id}|${t.id}" aria-label="Quitar tema">×</button>
@@ -1474,7 +1477,7 @@
             <div class="map-legend"><span class="lv-ok">Lo tengo</span><span class="lv-meh">Más o menos</span><span class="lv-hard">Me cuesta</span><span class="lv-new">Sin ver</span><button class="link" data-how>¿Cómo funciona?</button></div>` : ''}
           ${p.weak.length && p.kind !== 'past' ? `<div class="review"><span>Para repasar · ${p.weak.length}</span>${p.weak.slice(0, 5).map((t) => `<div class="review-row"><i class="lv-${t.level}"></i><b>${esc(t.name)}</b><button class="chip-sm" data-study="${s.id}|${t.id}">Repasar</button></div>`).join('')}</div>` : ''}
           <details ${open ? 'open' : ''} data-details="${s.id}">
-            <summary>Temas y ajustes</summary>
+            <summary>Editar temas y ajustes</summary>
             <ul class="topics">${topics || '<li class="empty">Sin temas todavía.</li>'}</ul>
             ${more}
             <form class="row topic-form" data-add-topic="${s.id}">
@@ -1490,7 +1493,7 @@
             </button>
           </details>
         </article>`;
-    }).join('');
+    }).join('') + '<button class="link plan-more" data-open-tab="materias">+ Agregar otra materia</button>';
   }
 
   const LEVELS = { ok: 'Lo tengo', meh: 'Más o menos', hard: 'Me cuesta' };

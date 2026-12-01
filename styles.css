@@ -14,7 +14,7 @@ MOTION: slow eases; the dial glow breathes (~6/min) and the wave drifts while a 
 :root, :root[data-skin=mar] {
   --bg: #04141a; --surface: #0a2027; --surface-2: #0f2a32;
   --border: rgba(170,240,235,.08); --border-2: rgba(170,240,235,.15);
-  --text: #e9f7f6; --muted: #8fb4b5;
+  --text: #e9f7f6; --muted: #a3c5c6;
 }
 :root[data-skin=mar] body, body { --a1: #1fcab5; --a2: #2a9fd8; --accent: #82e8dc; }
 :root[data-skin=mar] body[data-mode=short] { --a1: #66e3b4; --a2: #1fcab5; --accent: #98f0cc; }
@@ -23,7 +23,7 @@ MOTION: slow eases; the dial glow breathes (~6/min) and the wave drifts while a 
 :root[data-skin=noche] {
   --bg: #0a0b10; --surface: #12131b; --surface-2: #1a1b25;
   --border: rgba(255,255,255,.07); --border-2: rgba(255,255,255,.12);
-  --text: #f3f4f8; --muted: #9a9db2;
+  --text: #f3f4f8; --muted: #b0b3c6;
 }
 :root[data-skin=noche] body { --a1: #5b7cfa; --a2: #9b6cf6; --accent: #93a8ff; }
 :root[data-skin=noche] body[data-mode=short] { --a1: #2fb39f; --a2: #5cc98a; --accent: #7fdcc0; }
@@ -32,7 +32,7 @@ MOTION: slow eases; the dial glow breathes (~6/min) and the wave drifts while a 
 :root[data-skin=bosque] {
   --bg: #08120c; --surface: #0f1c14; --surface-2: #15261b;
   --border: rgba(200,240,210,.08); --border-2: rgba(200,240,210,.14);
-  --text: #edf6ef; --muted: #9bb3a2;
+  --text: #edf6ef; --muted: #afc5b5;
 }
 :root[data-skin=bosque] body { --a1: #4fc27c; --a2: #2aa89a; --accent: #95e2b2; }
 :root[data-skin=bosque] body[data-mode=short] { --a1: #a8dc78; --a2: #4fc27c; --accent: #c4eca0; }
@@ -1274,3 +1274,29 @@ body.zen .lounge-pill { display: none; }
   border-color: color-mix(in srgb, var(--accent) 30%, var(--border-2));
 }
 :root[data-style=medieval] .main { border: 1.5px solid var(--accent); }
+
+/* ---------- Tarjeta de estudio (materia + tema + cuenta regresiva) ---------- */
+.study-card { width: min(100%, 460px); margin-bottom: 0; display: grid; justify-items: stretch; gap: 8px; padding: 10px;
+  border-radius: 20px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--border);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.sc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.study-card #subject { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 34px 0 10px; border: 0; background-color: transparent;
+  background-position: right 8px center; font-size: 16px; font-weight: 800; text-overflow: ellipsis; }
+.study-card #subject:hover { background-color: var(--surface-2); }
+.study-card .countdown { flex: none; padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--muted); }
+.study-card .countdown b { color: var(--accent); }
+.study-card .topic-sel, .study-card .task { width: 100%; min-height: 46px; border-radius: 14px; border: 1px solid var(--border);
+  background-color: var(--surface-2); text-align: left; font-size: 15px; }
+.study-card .topic-sel { padding: 0 38px 0 14px; color: var(--text); font-weight: 600; }
+.study-card .task { padding: 0 14px; }
+.lounge-pill { margin: -10px 0 0; }
+.plan-more { display: block; margin: 14px auto 0; font-size: 14px; }
+
+/* Fueguito como ícono SVG */
+.streak-btn svg.flame { width: 16px; height: 16px; fill: currentColor; filter: none; }
+.streak-btn { color: var(--muted); }
+.streak-btn.lit { color: #ffb067; }
+.streak-btn.lit b { color: #ffd2a1; }
+.streak-btn.risk svg.flame { color: #e8a25c; opacity: .8; }
+.streak-btn:not(.lit):not(.risk) svg.flame { opacity: .5; }
