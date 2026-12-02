@@ -1999,7 +1999,7 @@
     el.history.innerHTML = recent.length
       ? recent.map((s) => {
           const t = new Date(s.ts);
-          const when = t.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' }) + ' ' + t.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+          const when = t.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' }) + ' ' + t.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
           const sub = subById(s.sub);
           const what = [sub ? sub.name : '', s.task].filter(Boolean).map(esc).join(' · ') || 'Sin tarea';
           return `<li><span>${what}</span><em>${s.min} min</em><time>${when}</time></li>`;
@@ -2777,7 +2777,7 @@
   // ---------- Tu espacio: personalización ----------
   // Nombre y saludo, frase propia, letra y color del reloj, foto de fondo propia y una plantita que crece con tu estudio.
   // Todo vive en settings (se sincroniza con tu cuenta) salvo la foto, que queda solo en este dispositivo.
-  const FONTS = [['auto', 'Del estilo'], ['moderna', 'Moderna'], ['clasica', 'Clásica'], ['maquina', 'Máquina'], ['mano', 'A mano'], ['fina', 'Fina']];
+  const FONTS = [['auto', 'Del estilo'], ['moderna', 'Moderna'], ['clasica', 'Clásica'], ['maquina', 'Máquina'], ['mano', 'A mano'], ['fina', 'Fina'], ['tubos', 'Tubos']];
   const RING = ['', '#1fcab5', '#5b7cfa', '#b585ff', '#ff7ab8', '#ff8f5e', '#f4c15d', '#4fe08a', '#e9edf2'];
   const myPhoto = () => { try { return localStorage.getItem('pf:myphoto') || ''; } catch { return ''; } };
   function applyMine() {
@@ -2797,6 +2797,7 @@
     const q = $('#my-quote'), quote = (settings.myQuote || '').trim();
     if (q) { q.hidden = !quote; q.textContent = quote ? `“${quote}”` : ''; }
     renderPlant();
+    applyShow(); renderNixie();
   }
   // Plantita: crece con los pomodoros de la semana (se reinicia cada lunes, como un brote nuevo)
   const PLANT_STAGES = [[0, 'Semilla'], [1, 'Brote'], [4, 'Plantita'], [8, 'Planta'], [14, 'Con pimpollos'], [20, '¡En flor!']];
@@ -2895,6 +2896,190 @@
   });
   applyMine();
   setInterval(applyMine, 10 * 60000); // el saludo cambia según la hora
+
+  // ---------- Reloj de tubos (Nixie) ----------
+  // Cada dígito vive en un tubo de vidrio con el filamento naranja encendido; detrás se ve el "8" apagado.
+  function renderNixie() {
+    const box = document.getElementById('nixie'), t = document.getElementById('time'); if (!box || !t) return;
+    if (document.documentElement.dataset.clock !== 'tubos') { if (box.innerHTML) box.innerHTML = ''; box.dataset.prev = ''; return; }
+    const txt = t.textContent.trim(); const old = box.dataset.prev || ''; if (txt === old && box.innerHTML) return;
+    box.dataset.prev = txt;
+    box.innerHTML = [...txt].map((c, i) => /\d/.test(c)
+      ? '<span class="tube' + (old && old[i] !== c ? ' chg' : '') + '"><i>8</i><b>' + c + '</b></span>'
+      : '<span class="tube-sep"><i></i><i></i></span>').join('');
+  }
+  { const t = document.getElementById('time'); if (t) new MutationObserver(renderNixie).observe(t, { childList: true, characterData: true, subtree: true }); }
+
+  // ---------- Qué se ve en pantalla (normal y zen) ----------
+  const SHOW_ITEMS = [['greet', 'Saludo'], ['quote', 'Tu frase'], ['card', 'Materia y tarea'], ['plant', 'Plantita'], ['gadgets', 'Gadgets'], ['motion', 'Fondo animado']];
+  function showOf(m, k) {
+    const def = { n: { greet: 1, quote: 1, card: 1, plant: 1, gadgets: 1, motion: 1 }, z: { greet: 0, quote: 1, card: 0, plant: 0, gadgets: 1, motion: 1 } };
+    const v = settings.show && settings.show[m] ? settings.show[m][k] : undefined;
+    return v === undefined ? !!def[m][k] : !!v;
+  }
+  function applyShow() {
+    const b = document.body;
+    ['greet', 'quote', 'card', 'plant', 'gadgets', 'motion'].forEach((k) => { b.classList.toggle('vn-off-' + k, !showOf('n', k)); b.classList.toggle('vz-on-' + k, showOf('z', k)); });
+  }
+
+  // ---------- Gadgets: tu escritorio ----------
+  // Cositas que sumás a la pantalla del reloj y acomodás arrastrando. Quedan guardadas en este dispositivo.
+  const GD = { reloj: ['🕒', 'Reloj'], fecha: ['📅', 'Fecha'], nota: ['📝', 'Nota'], tareas: ['✅', 'Tareas'], hoy: ['🍅', 'Hoy'], examen: ['🎓', 'Próximo examen'], frase: ['💬', 'Frase del día'], agua: ['💧', 'Agua'] };
+  const FRASES = ['Un tema a la vez.', 'Hecho es mejor que perfecto.', 'Cada pomodoro cuenta.', 'Lo difícil hoy es fácil mañana.', 'Constancia le gana a intensidad.', 'No hace falta tener ganas, hace falta empezar.', 'Paso chico, paso firme.', 'Entender antes que memorizar.', 'Descansar también es parte de estudiar.', 'Tu yo del examen te lo va a agradecer.', 'Hoy sembrás, mañana cosechás.', 'Veinticinco minutos y después vemos.'];
+  let gadgets = (() => { try { return JSON.parse(localStorage.getItem('pf:gadgets')) || []; } catch { return []; } })();
+  const saveGd = () => { try { localStorage.setItem('pf:gadgets', JSON.stringify(gadgets)); } catch {} };
+  const gdLayer = $('#gadgets');
+  function gdBody(g) {
+    const d = new Date();
+    switch (g.t) {
+      case 'reloj': return '<b class="gd-big">' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) + '</b><small>' + d.toLocaleDateString('es-AR', { weekday: 'long' }) + '</small>';
+      case 'fecha': return '<small class="gd-mon">' + d.toLocaleDateString('es-AR', { month: 'long' }) + '</small><b class="gd-big">' + d.getDate() + '</b><small>' + d.toLocaleDateString('es-AR', { weekday: 'long' }) + '</small>';
+      case 'nota': return '<textarea data-gd-note maxlength="220" placeholder="Escribí algo…" aria-label="Nota">' + esc(g.text || '') + '</textarea>';
+      case 'tareas': {
+        const it = g.items || [];
+        return '<b class="gd-t">Para hoy</b><ul>' + it.map((x, i) => '<li class="' + (x.d ? 'done' : '') + '"><button class="gd-ck" data-gd-check="' + i + '" aria-label="Marcar">' + (x.d ? '✓' : '') + '</button><span>' + esc(x.s) + '</span><button class="gd-x" data-gd-rm="' + i + '" aria-label="Quitar">×</button></li>').join('') + '</ul>'
+          + (it.length < 6 ? '<input data-gd-add maxlength="40" placeholder="+ Agregar tarea" aria-label="Nueva tarea">' : '');
+      }
+      case 'hoy': {
+        const byDay = {}; log.forEach((x) => { byDay[dayKey(x.ts)] = 1; });
+        const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const n = log.filter((x) => x.ts >= t0.getTime()).length, st = streakOf(byDay).streak;
+        return '<b class="gd-t">Hoy</b><div class="gd-row"><span><b class="gd-big">' + n + '</b> 🍅</span><span><b class="gd-big">' + st + '</b> 🔥</span></div>';
+      }
+      case 'examen': {
+        let best = null;
+        subjects.forEach((sj) => { const ev = nextEval(sj); if (ev && daysUntil(ev.date) >= 0 && (!best || ev.date < best.ev.date)) best = { sj, ev }; });
+        if (!best) return '<b class="gd-t">Próximo examen</b><small>Cargá la fecha en Materias</small>';
+        const n = daysUntil(best.ev.date), name = best.ev.final ? 'final' : esc(best.ev.name);
+        return '<b class="gd-t">' + esc(best.sj.name) + '</b><b class="gd-big">' + (n === 0 ? '¡Hoy!' : n) + '</b><small>' + (n === 0 ? 'Mucha suerte 🍀' : (n === 1 ? 'día' : 'días') + ' para el ' + name) + '</small>';
+      }
+      case 'frase': return '<p class="gd-q">“' + FRASES[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % FRASES.length] + '”</p>';
+      case 'agua': {
+        const n = g.day === dayKey(Date.now()) ? (g.n || 0) : 0;
+        return '<b class="gd-t">Agua · ' + n + '/8</b><div class="gd-cups">' + Array.from({ length: 8 }, (_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('') + '</div><button class="gd-btn" data-gd-water>+ 1 vaso</button>';
+      }
+    }
+    return '';
+  }
+  function clampGd() {
+    if (!gdLayer) return;
+    const W = gdLayer.clientWidth, H = gdLayer.clientHeight;
+    gdLayer.querySelectorAll('.gd').forEach((n) => {
+      if (n.offsetLeft + n.offsetWidth > W - 4) n.style.left = Math.max(4, W - n.offsetWidth - 4) + 'px';
+      if (n.offsetTop + n.offsetHeight > H - 4) n.style.top = Math.max(4, H - n.offsetHeight - 4) + 'px';
+    });
+  }
+  function renderGadgets() {
+    if (!gdLayer) return;
+    gdLayer.innerHTML = gadgets.map((g) => '<div class="gd gd-' + g.t + '" data-gid="' + g.id + '" style="left:' + g.x + '%;top:' + g.y + '%"><button class="gd-del" data-gd-del aria-label="Quitar ' + GD[g.t][1] + '">×</button><div class="gd-in">' + gdBody(g) + '</div></div>').join('');
+    requestAnimationFrame(clampGd);
+  }
+  function tickGadgets() {
+    if (!gdLayer) return;
+    gadgets.forEach((g) => {
+      if (!['reloj', 'fecha', 'hoy', 'examen', 'frase', 'agua'].includes(g.t)) return;
+      const n = gdLayer.querySelector('[data-gid="' + g.id + '"] .gd-in'); if (n) n.innerHTML = gdBody(g);
+    });
+  }
+  setInterval(tickGadgets, 20000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tickGadgets(); });
+  function addGadget(t) {
+    const spots = [[3, 2], [70, 2], [3, 58], [70, 58], [3, 30], [70, 30], [36, 2], [36, 70]];
+    const free = spots.find(([x, y]) => !gadgets.some((g) => Math.abs(g.x - x) < 12 && Math.abs(g.y - y) < 12)) || [10 + Math.random() * 50, 10 + Math.random() * 50];
+    const g = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t, x: free[0], y: free[1] };
+    if (t === 'tareas') g.items = [];
+    gadgets.push(g); saveGd(); renderGadgets(); renderWorkspace();
+    return g;
+  }
+  const gdOf = (n) => gadgets.find((g) => g.id === n.closest('[data-gid]')?.dataset.gid);
+  gdLayer?.addEventListener('click', (e) => {
+    const box = e.target.closest('.gd'); if (!box) return;
+    const g = gdOf(box); if (!g) return;
+    if (e.target.closest('[data-gd-del]')) { gadgets = gadgets.filter((x) => x !== g); saveGd(); renderGadgets(); renderWorkspace(); return; }
+    if (document.body.classList.contains('gd-edit')) return;
+    const ck = e.target.closest('[data-gd-check]'); if (ck) { const it = g.items[+ck.dataset.gdCheck]; it.d = !it.d; saveGd(); box.querySelector('.gd-in').innerHTML = gdBody(g); return; }
+    const rm = e.target.closest('[data-gd-rm]'); if (rm) { g.items.splice(+rm.dataset.gdRm, 1); saveGd(); box.querySelector('.gd-in').innerHTML = gdBody(g); return; }
+    if (e.target.closest('[data-gd-water]')) {
+      const today = dayKey(Date.now()); g.n = g.day === today ? Math.min(8, (g.n || 0) + 1) : 1; g.day = today; saveGd();
+      box.querySelector('.gd-in').innerHTML = gdBody(g); if (g.n === 8) toast('💧 ¡8 vasos! Bien hidratado.');
+    }
+  });
+  gdLayer?.addEventListener('keydown', (e) => {
+    const inp = e.target.closest('[data-gd-add]'); if (!inp || e.key !== 'Enter') return;
+    const g = gdOf(inp), v = inp.value.trim(); if (!g || !v) return;
+    g.items = g.items || []; g.items.push({ s: v.slice(0, 40), d: false }); saveGd();
+    const box = inp.closest('.gd'); box.querySelector('.gd-in').innerHTML = gdBody(g); box.querySelector('[data-gd-add]')?.focus();
+  });
+  gdLayer?.addEventListener('input', (e) => { const t = e.target.closest('[data-gd-note]'); if (t) { const g = gdOf(t); if (g) { g.text = t.value.slice(0, 220); saveGd(); } } });
+  // Arrastrar (solo en modo acomodar)
+  let drag = null;
+  gdLayer?.addEventListener('pointerdown', (e) => {
+    if (!document.body.classList.contains('gd-edit') || e.target.closest('[data-gd-del]')) return;
+    const box = e.target.closest('.gd'); if (!box) return;
+    e.preventDefault();
+    drag = { box, id: box.dataset.gid, dx: e.clientX - box.offsetLeft, dy: e.clientY - box.offsetTop };
+    box.classList.add('drag'); box.setPointerCapture?.(e.pointerId);
+  });
+  gdLayer?.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const W = gdLayer.clientWidth, H = gdLayer.clientHeight, b = drag.box;
+    b.style.left = Math.max(0, Math.min(W - b.offsetWidth, e.clientX - drag.dx)) + 'px';
+    b.style.top = Math.max(0, Math.min(H - b.offsetHeight, e.clientY - drag.dy)) + 'px';
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const g = gadgets.find((x) => x.id === drag.id), b = drag.box;
+    if (g) { g.x = +(b.offsetLeft / gdLayer.clientWidth * 100).toFixed(2); g.y = +(b.offsetTop / gdLayer.clientHeight * 100).toFixed(2); saveGd(); }
+    b.classList.remove('drag'); drag = null;
+  };
+  gdLayer?.addEventListener('pointerup', endDrag);
+  gdLayer?.addEventListener('pointercancel', endDrag);
+  window.addEventListener('resize', () => { renderGadgets(); });
+
+  // Modo acomodar: barra arriba con "Agregar" y "Listo"
+  const gdBar = document.createElement('div');
+  gdBar.className = 'gd-bar'; gdBar.hidden = true;
+  document.body.appendChild(gdBar);
+  function renderGdBar(menu) {
+    gdBar.innerHTML = '<div class="gd-bar-row"><span>Arrastrá los gadgets donde quieras</span><button class="ghost sm" data-gdb-add>' + (menu ? 'Cerrar' : '+ Agregar') + '</button><button class="add sm" data-gdb-done>Listo</button></div>'
+      + (menu ? '<div class="gd-bar-menu">' + Object.entries(GD).map(([t, [ic, n]]) => '<button class="chip-sm" data-gdb-type="' + t + '">' + ic + ' ' + n + '</button>').join('') + '</div>' : '');
+  }
+  function setGdEdit(on) {
+    document.body.classList.toggle('gd-edit', on);
+    gdBar.hidden = !on; if (on) renderGdBar(!gadgets.length);
+    if (on) { window.__focoOpts?.(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  }
+  gdBar.addEventListener('click', (e) => {
+    if (e.target.closest('[data-gdb-done]')) { setGdEdit(false); return; }
+    if (e.target.closest('[data-gdb-add]')) { renderGdBar(!gdBar.querySelector('.gd-bar-menu')); return; }
+    const t = e.target.closest('[data-gdb-type]'); if (t) { addGadget(t.dataset.gdbType); renderGdBar(false); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('gd-edit')) setGdEdit(false); });
+
+  // Opciones › Temas: gadgets y qué se ve
+  function renderWorkspace() {
+    const box = $('#mine-ws'); if (!box) return;
+    const count = (t) => gadgets.filter((g) => g.t === t).length;
+    box.innerHTML = '<h3>Gadgets</h3><p class="hint">Sumá cositas a tu escritorio y acomodalas arrastrando, como en un escritorio de verdad.</p>'
+      + '<div class="mine-opts gd-add-opts">' + Object.entries(GD).map(([t, [ic, n]]) => '<button class="chip-sm' + (count(t) ? ' on' : '') + '" data-ws-add="' + t + '">' + ic + ' ' + n + (count(t) ? ' · ' + count(t) : '') + '</button>').join('') + '</div>'
+      + '<div class="ws-acts"><button class="ghost sm" data-ws-edit>✋ Acomodar en pantalla</button>' + (gadgets.length ? '<button class="link" data-ws-clear>Quitar todos</button>' : '') + '</div>'
+      + '<h3>Qué se ve en pantalla</h3><p class="hint">Elegí qué querés tener a la vista en la pantalla normal y en el modo zen.</p>'
+      + '<div class="show-grid" role="group" aria-label="Qué se ve en pantalla"><span></span><b>Normal</b><b>Zen</b>'
+      + SHOW_ITEMS.map(([k, n]) => '<span>' + n + '</span>' + ['n', 'z'].map((m) => '<button class="sw' + (showOf(m, k) ? ' on' : '') + '" data-show="' + m + ':' + k + '" role="switch" aria-checked="' + showOf(m, k) + '" aria-label="' + n + ' en modo ' + (m === 'n' ? 'normal' : 'zen') + '"><i></i></button>').join('')).join('')
+      + '</div>';
+  }
+  $('#mine-ws')?.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-ws-add]'); if (a) { addGadget(a.dataset.wsAdd); setGdEdit(true); return; }
+    if (e.target.closest('[data-ws-edit]')) { setGdEdit(true); return; }
+    if (e.target.closest('[data-ws-clear]')) { gadgets = []; saveGd(); renderGadgets(); renderWorkspace(); return; }
+    const sw = e.target.closest('[data-show]');
+    if (sw) {
+      const [m, k] = sw.dataset.show.split(':');
+      settings.show = settings.show || {}; settings.show[m] = { ...(settings.show[m] || {}), [k]: showOf(m, k) ? 0 : 1 };
+      store.set('settings', settings); applyShow(); renderWorkspace();
+    }
+  });
+  applyShow(); renderNixie(); renderGadgets(); renderWorkspace();
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {
     if (saved.endAt > Date.now()) { remaining = saved.endAt - Date.now(); start(); }

@@ -60,6 +60,7 @@
       </svg>
       <div class="readout">
         <div id="time" class="time" role="timer" aria-live="off">25:00</div>
+        <div id="nixie" class="nixie" aria-hidden="true"></div>
         <div id="label" class="label">Tiempo de foco</div>
         <div class="break-kind" role="group" aria-label="Tipo de descanso">
           <button data-break="short" aria-pressed="true">Corto <span id="bk-short">5</span>′</button>
@@ -99,6 +100,7 @@
 
     <p id="my-quote" class="my-quote" hidden></p>
     <button id="plant" class="plant" hidden aria-label="Tu plantita"></button>
+    <div id="gadgets" class="gadgets" aria-label="Tus gadgets"></div>
     <div class="sea" aria-hidden="true">
       <svg class="s1" viewBox="0 0 2400 100" preserveAspectRatio="none"><path d="M0 45 Q75 15 150 45 T300 45 T450 45 T600 45 T750 45 T900 45 T1050 45 T1200 45 T1350 45 T1500 45 T1650 45 T1800 45 T1950 45 T2100 45 T2250 45 T2400 45 V100 H0 Z"/></svg>
       <svg class="s2" viewBox="0 0 2400 100" preserveAspectRatio="none"><path d="M0 60 Q100 35 200 60 T400 60 T600 60 T800 60 T1000 60 T1200 60 T1400 60 T1600 60 T1800 60 T2000 60 T2200 60 T2400 60 V100 H0 Z"/></svg>
@@ -282,6 +284,7 @@
   <section class="panel band" id="skins-sec" data-pane="estilo">
     <h2>Temas</h2>
     <div id="mine" class="mine"></div>
+    <div id="mine-ws" class="mine mine-ws"></div>
     <h3>Colores</h3>
     <p class="hint">Elegí la paleta de colores que más te relaje.</p>
     <div id="skins" class="chips skin-chips" role="group" aria-label="Tema de colores"></div>
