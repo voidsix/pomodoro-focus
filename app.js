@@ -1390,8 +1390,8 @@
     const rank = (t) => { const i = ro ? ro.indexOf(t.id) : -1; return i >= 0 ? i : 1e4 + hardFirst(t); };
     const weak = scope.filter((t) => t.level === 'hard' || t.level === 'meh').sort((a, b) => rank(a) - rank(b));
     const allDone = topics.filter((t) => t.done).length;
-    // Si ordenaste "Para repasar", el de arriba pasa a ser el próximo tema
-    const next = (ro && weak[0]) || scope.find((t) => !t.done) || weak[0] || null;
+    // El de arriba de "Para repasar" es el próximo tema; si no hay nada para repasar, el primero sin ver
+    const next = weak[0] || scope.find((t) => !t.done) || null;
     const base = { d, ev, total, left, allDone, done, weak, pending: scope.filter((t) => !t.done), next };
     if (d === null) return { ...base, kind: 'nodate', target: 0 };
     if (d < 0) return { ...base, kind: 'past', target: 0 };
@@ -1570,7 +1570,7 @@
           ${fcDueLine(s)}
           ${all.length ? `${topicPanel(s, all)}
             <div class="map-legend"><span class="lv-ok">Lo tengo</span><span class="lv-meh">Más o menos</span><span class="lv-hard">Me cuesta</span><span class="lv-new">Sin ver</span><button class="link" data-how>¿Cómo funciona?</button></div>` : ''}
-          ${p.weak.length && p.kind !== 'past' ? `<div class="review"><div class="review-head"><span>Para repasar · ${p.weak.length}</span><button class="link" data-exam="${s.id}">Repaso express</button></div>${p.weak.length > 1 ? '<small class="review-hint">Arrastrá desde ⠿ para ordenarlos: el de arriba pasa a «Próximo tema».</small>' : ''}${p.weak.slice(0, 5).map((t, i, arr) => `<div class="review-row" data-rv="${s.id}|${t.id}">${p.weak.length > 1 ? `<span class="rv-grip" data-grip aria-hidden="true">⠿</span>` : ''}<i class="lv-${t.level}"></i><b>${esc(t.name)}</b>${p.weak.length > 1 ? `<span class="rv-move"><button type="button" data-rv-move="${s.id}|${t.id}|-1" aria-label="Subir ${esc(t.name)}"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-rv-move="${s.id}|${t.id}|1" aria-label="Bajar ${esc(t.name)}"${i === arr.length - 1 && arr.length === p.weak.length ? ' disabled' : ''}>▼</button></span>` : ''}<button class="chip-sm" data-study="${s.id}|${t.id}">Repasar</button></div>`).join('')}</div>` : ''}
+          ${p.weak.length && p.kind !== 'past' ? `<div class="review"><div class="review-head"><span>Para repasar · ${p.weak.length}</span><button class="link" data-exam="${s.id}">Repaso express</button></div>${p.weak.length > 1 ? '<small class="review-hint">Arrastrá desde ⠿ para ordenarlos: el de arriba es tu «Próximo tema».</small>' : ''}${p.weak.slice(0, 5).map((t, i, arr) => `<div class="review-row" data-rv="${s.id}|${t.id}">${p.weak.length > 1 ? `<span class="rv-grip" data-grip aria-hidden="true">⠿</span>` : ''}<i class="lv-${t.level}"></i><b>${esc(t.name)}</b>${p.weak.length > 1 ? `<span class="rv-move"><button type="button" data-rv-move="${s.id}|${t.id}|-1" aria-label="Subir ${esc(t.name)}"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-rv-move="${s.id}|${t.id}|1" aria-label="Bajar ${esc(t.name)}"${i === arr.length - 1 && arr.length === p.weak.length ? ' disabled' : ''}>▼</button></span>` : ''}<button class="chip-sm" data-study="${s.id}|${t.id}">Repasar</button></div>`).join('')}</div>` : ''}
           <details ${open ? 'open' : ''} data-details="${s.id}">
             <summary>Editar temas y ajustes</summary>
             <ul class="topics">${topics || '<li class="empty">Sin temas todavía.</li>'}</ul>

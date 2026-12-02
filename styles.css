@@ -2203,3 +2203,13 @@ body.gd-edit .gadgets { background: repeating-linear-gradient(0deg, transparent 
 .coach-pill:active { transform: scale(.97); }
 .coach-pill svg { width: 16px; height: 16px; fill: var(--accent); flex: none; }
 body.zen .coach-pill { display: none; }
+/* Los gadgets nunca tapan los botones del reloj ni el de la IA */
+.hero > .controls, .hero > .coach-pill { position: relative; z-index: 4; }
+/* En celulares no hay lugar libre alrededor del reloj: los gadgets van en una tira deslizable debajo de los botones */
+@media (max-width: 600px) {
+  .hero > .gadgets { position: relative !important; inset: auto; z-index: 1 !important; pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; width: calc(100% + 32px); margin: 6px -16px 0; padding: 10px 16px 14px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .hero > .gadgets::-webkit-scrollbar { display: none; }
+  .hero > .gadgets:empty { display: none; }
+  .hero > .gadgets .gd { position: relative !important; left: auto !important; top: auto !important; flex: none; scroll-snap-align: start; }
+  body.gd-edit .hero > .gadgets .gd { animation: none; cursor: default; }
+}
