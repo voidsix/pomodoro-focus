@@ -25,8 +25,8 @@
 
   <p><b>Comunidad por materia (opcional).</b> Solo si la activás, Foco muestra a otras personas que estudian la misma materia tu primer nombre y si estás en foco, en descanso o en pausa. Si entraste con Google, también suma a una tabla semanal tus días y pomodoros de esa materia. La podés desactivar cuando quieras y tus datos de presencia se borran al salir.</p>
   <h2>3. Asistente para destrabarte</h2>
-  <p>Cuando Foco nota que te estás trabando (varias pausas, bloques salteados, muchas distracciones o un tema difícil), te ofrece ayuda. Mientras no toques «Destrabar en 3 pasos», no se envía nada: la detección se hace en tu dispositivo.</p>
-  <p>Si lo tocás, Foco envía a nuestro servidor:</p>
+  <p>Cuando Foco nota que te estás trabando (varias pausas, bloques salteados, muchas distracciones o un tema difícil), te ofrece ayuda. También podés pedirla cuando quieras con el botón «Me trabé · ayuda con IA», debajo del reloj. Mientras no toques ese botón o «Destrabar en 3 pasos», no se envía nada: la detección se hace en tu dispositivo.</p>
+  <p>Si tocás alguno de los dos, Foco envía a nuestro servidor:</p>
   <ul>
     <li>la materia y el tema o tarea que estás estudiando (recortados a 60 y 80 caracteres);</li>
     <li>el tipo de traba que detectó (por ejemplo, «muchas distracciones»);</li>
@@ -35,7 +35,7 @@
   <p>Para ese pedido se usa un usuario invitado anónimo o tu cuenta, solo para verificar que el pedido viene de la app. No se envía tu nombre, tu correo ni tu historial.</p>
   <p>Nuestro servidor arma una consulta con ese texto y la manda a <b>Gemini</b>, el servicio de inteligencia artificial de Google, que devuelve tres pasos sugeridos. A Google le llega solo ese texto, sin datos que te identifiquen. Según las <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">condiciones de la API de Gemini</a>, Google puede conservar ese texto por un tiempo, usarlo para mejorar sus servicios y hacer que lo revisen personas. Por eso, no escribas datos personales (nombres, teléfonos, direcciones) en las distracciones.</p>
   <p>Nosotros no guardamos el texto ni la respuesta. Solo registramos la hora de tu último pedido y cuántos hiciste ese día, para limitar abusos (un pedido cada 20 segundos y unos pocos por día), y se reemplaza con cada pedido nuevo. Pasado ese límite, la app te muestra pasos generales sin enviar nada a Google. Si Gemini no responde, la app te muestra pasos generales igual.</p>
-  <p>Es opcional: si no querés usarlo, no toques el botón y cerrá el aviso.</p>
+  <p>Es opcional: si no querés usarlo, no toques esos botones y cerrá el aviso.</p>
 
   <h2>4. Cuenta con Google y Foco Pro</h2>
   <p>Si entrás con Google, recibimos tu nombre, tu dirección de correo y tu foto de perfil (Firebase Authentication). Los usamos solo para identificar tu cuenta, mostrarte con qué cuenta entraste y asociarle la compra de Foco Pro si la hacés. No accedemos a tu Gmail, Drive ni a otros datos de Google.</p>
@@ -47,7 +47,7 @@
   <h2>6. Servicios de terceros</h2>
   <ul>
     <li><b>Google Firebase</b> (base de datos y cuentas) y <b>Google Cloud</b> (servidor de cobro y del asistente): guardan y procesan los datos descriptos arriba.</li>
-    <li><b>Google Gemini</b>: genera las sugerencias del asistente, solo si tocás «Destrabar en 3 pasos».</li>
+    <li><b>Google Gemini</b>: genera las sugerencias del asistente, solo si tocás «Destrabar en 3 pasos» o «Me trabé · ayuda con IA».</li>
     <li><b>Mercado Pago</b>: procesa los pagos.</li>
     <li><b>GitHub Pages</b>: aloja el sitio.</li>
     <li><b>Google Fonts</b>: sirve la tipografía de la app.</li>
