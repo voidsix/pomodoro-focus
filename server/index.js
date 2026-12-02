@@ -13,7 +13,9 @@ admin.initializeApp({ databaseURL: process.env.DATABASE_URL || 'https://foco-est
 const PRICE = Number(process.env.PRICE || 1200);           // pesos, pago único
 const MP_TOKEN = process.env.MP_ACCESS_TOKEN;               // secreto (Secret Manager)
 const MP_WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET;    // opcional: firma de los avisos
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';    // opcional: asistente IA para bloqueos
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';    // opcional: asistente IA para bloqueos (clave del nivel gratuito)
+const COACH_DAY = Number(process.env.COACH_DAY || 200);     // tope diario total de consultas a Gemini
+const COACH_USER_DAY = Number(process.env.COACH_USER_DAY || 5); // tope diario por usuario
 const SITE = (process.env.SITE_URL || 'https://focoestudio.app').replace(/\/$/, '');
 const ORIGINS = new Set([SITE, 'https://www.focoestudio.app', 'http://localhost:8765', 'http://127.0.0.1:8765']);
 
@@ -111,13 +113,22 @@ functions.http('api', async (req, res) => {
       const cleanSignal = String(signal).slice(0, 40);
       const cleanNotes = Array.isArray(notes) ? notes.slice(-3).map((x) => String(x).slice(0, 80)) : [];
 
-      // Rate limit simple en RTDB: máx 1 consulta cada 20 s por usuario
+      // Límites para no gastar: 1 pedido cada 20 s, COACH_USER_DAY por día por usuario y COACH_DAY por día en total.
+      // Pasado el tope (o sin clave) se responde con los pasos fijos de abajo, sin llamar a Gemini.
+      const day = new Date().toISOString().slice(0, 10);
       const rlRef = admin.database().ref(`coach_rl/${u.uid}`);
-      const lastAt = Number((await rlRef.get()).val() || 0);
-      if (Date.now() - lastAt < 20000) return res.status(429).json({ error: 'Esperá unos segundos antes de pedir otra sugerencia.' });
-      await rlRef.set(Date.now());
+      const rl = (await rlRef.get()).val();
+      const prev = rl && typeof rl === 'object' ? rl : { at: Number(rl) || 0 };
+      if (Date.now() - (prev.at || 0) < 20000) return res.status(429).json({ error: 'Esperá unos segundos antes de pedir otra sugerencia.' });
+      const userN = prev.day === day ? (prev.n || 0) : 0;
+      await rlRef.set({ at: Date.now(), day, n: userN + 1 });
+      let useAi = !!GEMINI_API_KEY && userN < COACH_USER_DAY;
+      if (useAi) {
+        const t = await admin.database().ref(`coach_day/${day}`).transaction((n) => ((n || 0) >= COACH_DAY ? undefined : (n || 0) + 1));
+        useAi = t.committed;
+      }
 
-      if (GEMINI_API_KEY) {
+      if (useAi) {
         const prompt = [
           'Sos un coach de estudio breve, empático y práctico (español rioplatense, voseo).',
           `Materia: ${cleanSub || 'general'}. Tema/tarea: ${cleanTopic || 'sin definir'}.`,
