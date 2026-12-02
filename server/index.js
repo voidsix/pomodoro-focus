@@ -14,6 +14,7 @@ const PRICE = Number(process.env.PRICE || 1200);           // pesos, pago único
 const MP_TOKEN = process.env.MP_ACCESS_TOKEN;               // secreto (Secret Manager)
 const MP_WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET;    // opcional: firma de los avisos
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';    // opcional: asistente IA para bloqueos (clave del nivel gratuito)
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const COACH_DAY = Number(process.env.COACH_DAY || 200);     // tope diario total de consultas a Gemini
 const COACH_USER_DAY = Number(process.env.COACH_USER_DAY || 5); // tope diario por usuario
 const SITE = (process.env.SITE_URL || 'https://focoestudio.app').replace(/\/$/, '');
@@ -137,12 +138,12 @@ functions.http('api', async (req, res) => {
           'Respondé en JSON estricto con 2 campos: "message" (1 oración corta y empática) y "steps" (array de exactamente 3 micro-pasos accionables de <12 palabras cada uno para destrabarse en 10 minutos).'
         ].filter(Boolean).join('\n');
 
-        const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, {
+        const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 400, temperature: 0.5, thinkingConfig: { thinkingBudget: 0 } }
+            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1024, temperature: 0.5 }
           })
         });
         if (gr.ok) {
