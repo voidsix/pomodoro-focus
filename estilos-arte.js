@@ -109,6 +109,46 @@ const BG = {
   lluvia: () => { seed = 9; return Array.from({ length: 70 }, () => `<path class="br" d="M${R(rnd() * 420)},${R(rnd() * 800)} l-6,22" style="animation-duration:${R(0.7 + rnd() * 0.8)}s;animation-delay:${R(-rnd() * 2)}s"/>`).join(''); }
 };
 
+
+// ---------- Movimiento sobre las fotos (capa #style-motion) ----------
+const rr = (a, b) => R(a + rnd() * (b - a));
+const MOTION = {
+  espacio: () => { seed = 41; let s = '<g class="mo-drift">';
+    for (let i = 0; i < 110; i++) s += `<circle class="mo-star${i % 4 ? '' : ' tw'}" cx="${rr(0, 400)}" cy="${rr(0, 800)}" r="${rr(.5, 1.6)}" style="animation-delay:${rr(-5, 0)}s"/>`;
+    s += '</g>';
+    for (let i = 0; i < 3; i++) s += `<path class="mo-shoot" d="M${rr(40, 360)},${rr(40, 300)} l-90,45" style="animation-delay:${i * 4 + rr(0, 2)}s"/>`;
+    return s; },
+  lluvia: () => { seed = 43; let s = '';
+    for (let i = 0; i < 90; i++) s += `<path class="mo-rain" d="M${rr(-20, 420)},${rr(-40, 800)} l-5,24" style="animation-duration:${rr(.6, 1.2)}s;animation-delay:${rr(-2, 0)}s"/>`;
+    for (let i = 0; i < 16; i++) { const x = rr(10, 390), r0 = rr(2.5, 6); s += `<g class="mo-slide" style="animation-duration:${rr(7, 16)}s;animation-delay:${rr(-16, 0)}s"><path class="mo-trail" d="M${x},${-40} V${-4}"/><circle class="mo-drop" cx="${x}" cy="0" r="${r0}"/><circle class="mo-drop-hi" cx="${R(x - r0 / 3)}" cy="${R(-r0 / 3)}" r="${R(r0 / 3)}"/></g>`; }
+    return s; },
+  fisica: () => `<defs><radialGradient id="au1"><stop offset="0" stop-color="#6dffb0" stop-opacity=".55"/><stop offset="1" stop-color="#6dffb0" stop-opacity="0"/></radialGradient>
+      <radialGradient id="au2"><stop offset="0" stop-color="#b67dff" stop-opacity=".5"/><stop offset="1" stop-color="#b67dff" stop-opacity="0"/></radialGradient></defs>
+    <ellipse class="mo-au a" cx="120" cy="260" rx="260" ry="90" fill="url(#au1)"/><ellipse class="mo-au b" cx="300" cy="200" rx="240" ry="80" fill="url(#au2)"/><ellipse class="mo-au c" cx="200" cy="360" rx="300" ry="70" fill="url(#au1)"/>`,
+  quimica: () => { seed = 47; let s = '';
+    for (let i = 0; i < 36; i++) s += `<circle class="mo-bub" cx="${rr(0, 400)}" cy="${rr(820, 900)}" r="${rr(2, 9)}" style="animation-duration:${rr(9, 20)}s;animation-delay:${rr(-20, 0)}s"/>`;
+    return s; },
+  quantum: () => { let s = '<g class="mo-beams" transform="translate(200 330)">';
+    const cols = ['#6ee7ff', '#c86bff', '#ffd36b', '#6dffb0', '#ff7ab8', '#7aa0ff'];
+    cols.forEach((c, i) => { s += `<polygon class="mo-beam" points="0,0 -6,-520 6,-520" fill="${c}" transform="rotate(${i * 60})" style="animation-delay:${i * .7}s"/>`; });
+    return s + '</g>'; },
+  programacion: () => { seed = 53; let s = ''; const g = '01{}<>/=;()[]λ#$*+'.split('');
+    for (let c = 0; c < 22; c++) { const x = R(c * 19 + rr(0, 6)); let col = '';
+      for (let k = 0; k < 14; k++) col += `<tspan x="${x}" dy="20">${g[Math.floor(rnd() * g.length)]}</tspan>`;
+      s += `<text class="mo-code" y="${rr(-300, 0)}" style="animation-duration:${rr(8, 18)}s;animation-delay:${rr(-18, 0)}s">${col}</text>`; }
+    return s; },
+  matematica: () => { seed = 59; const f = ['∫ f(x) dx', 'π', '∑', '√2', 'e^{iπ}+1=0', 'dy/dx', '∞', 'lim', 'a²+b²=c²', 'Δx', 'θ', 'f′(x)', 'log x', '∂/∂x'];
+    return f.map((t) => `<text class="mo-chalk" x="${rr(10, 360)}" y="${rr(80, 800)}" style="font-size:${rr(12, 26)}px;animation-duration:${rr(18, 34)}s;animation-delay:${rr(-34, 0)}s">${t}</text>`).join(''); },
+  biologia: () => { seed = 61; let s = '';
+    for (let i = 0; i < 22; i++) { const x = rr(0, 400), y = rr(0, 800), rad = rr(6, 22);
+      s += `<g class="mo-cell" style="animation-duration:${rr(14, 28)}s;animation-delay:${rr(-28, 0)}s"><circle class="mo-cell-m" cx="${x}" cy="${y}" r="${rad}"/><circle class="mo-cell-n" cx="${R(x + rad * .2)}" cy="${R(y - rad * .15)}" r="${R(rad * .35)}"/></g>`; }
+    return s; },
+  medieval: () => { seed = 67; let s = `<defs><radialGradient id="cdl"><stop offset="0" stop-color="#ffc56b" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient></defs>
+      <circle class="mo-candle" cx="70" cy="690" r="150" fill="url(#cdl)"/><circle class="mo-candle b" cx="340" cy="720" r="130" fill="url(#cdl)"/>`;
+    for (let i = 0; i < 40; i++) s += `<circle class="mo-dust" cx="${rr(0, 400)}" cy="${rr(300, 800)}" r="${rr(.7, 1.8)}" style="animation-duration:${rr(10, 18)}s;animation-delay:${rr(-18, 0)}s"/>`;
+    return s; }
+};
+
 function build(tag, cls, viewBox, inner) {
   const el = document.createElementNS(NS, 'svg');
   el.setAttribute('class', cls); el.setAttribute('viewBox', viewBox); el.setAttribute('aria-hidden', 'true');
@@ -129,6 +169,10 @@ function render() {
   bg.innerHTML = '';
   if (DECO[id] && deco) deco.appendChild(build('deco', 'deco-svg', '-140 -140 280 280', DECO[id]()));
   if (BG[id]) bg.appendChild(build('bg', 'bg-svg', '0 0 400 800', BG[id]()));
+  let mo = document.getElementById('style-motion');
+  if (!mo) { mo = document.createElement('div'); mo.id = 'style-motion'; mo.className = 'style-motion'; mo.setAttribute('aria-hidden', 'true'); document.body.prepend(mo); }
+  mo.innerHTML = '';
+  if (MOTION[id]) mo.appendChild(build('bg', 'bg-svg', '0 0 400 800', MOTION[id]()));
 }
 new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-style'] });
 render();

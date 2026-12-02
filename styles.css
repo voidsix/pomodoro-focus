@@ -1881,3 +1881,58 @@ body.zen .plant { display: none; }
 :root[data-style=mifoto] .dial::before { content: ''; position: absolute; inset: 7%; border-radius: 50%; z-index: 0; backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); box-shadow: inset 0 0 44px rgba(0,0,0,.4); }
 :root[data-style=mifoto] .time { text-shadow: 0 2px 26px rgba(0,0,0,.6); }
 :root[data-style=mifoto] .study-card, :root[data-style=mifoto] .panel.band, :root[data-style=mifoto] .modes { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+
+/* ======================= Fondos en movimiento ======================= */
+.style-motion { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.style-motion svg { width: 100%; height: 100%; }
+.style-motion g, .style-motion circle, .style-motion path, .style-motion text, .style-motion ellipse, .style-motion polygon { transform-box: fill-box; }
+/* La foto se mueve despacio (paneo tipo documental) */
+@keyframes ph-zoom { 0% { transform: scale(1.06) translate(0, 0); } 50% { transform: scale(1.14) translate(-2.5%, -1.5%); } 100% { transform: scale(1.1) translate(2%, 1%); } }
+:root[data-style] body::before { animation-duration: 38s !important; }
+/* Espacio */
+@keyframes mo-drift { from { transform: translateY(0); } to { transform: translateY(-40px); } }
+@keyframes mo-shoot { 0%, 86% { opacity: 0; transform: translate(0, 0); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(-160px, 80px); } }
+.mo-drift { animation: mo-drift 30s ease-in-out infinite alternate; transform-box: view-box !important; }
+.mo-star { fill: #fff; opacity: .55; }
+.mo-star.tw { animation: st-twinkle 3s ease-in-out infinite; }
+.mo-shoot { stroke: #fff; stroke-width: 1.6; stroke-linecap: round; opacity: 0; animation: mo-shoot 12s linear infinite; filter: drop-shadow(0 0 4px #9cd8ff); }
+/* Lluvia */
+@keyframes mo-rain { from { transform: translateY(-60px); } to { transform: translateY(880px); } }
+@keyframes mo-slide { 0% { transform: translateY(-30px); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(860px); opacity: .9; } }
+.mo-rain { stroke: rgba(220, 235, 255, .35); stroke-width: 1; stroke-linecap: round; animation: mo-rain 1s linear infinite; }
+.mo-slide { animation: mo-slide 12s cubic-bezier(.6, 0, .9, .7) infinite; transform-box: view-box !important; }
+.mo-drop { fill: rgba(255,255,255,.1); stroke: rgba(255,255,255,.45); stroke-width: .7; }
+.mo-drop-hi { fill: rgba(255,255,255,.7); }
+.mo-trail { stroke: rgba(255,255,255,.14); stroke-width: 1.4; stroke-linecap: round; }
+/* Física: la aurora ondula */
+@keyframes mo-au { 0% { transform: translateX(-40px) scaleY(1); } 50% { transform: translateX(30px) scaleY(1.35); } 100% { transform: translateX(-20px) scaleY(.85); } }
+.mo-au { filter: blur(26px); mix-blend-mode: screen; animation: mo-au 14s ease-in-out infinite alternate; transform-origin: center; }
+.mo-au.b { animation-duration: 18s; animation-delay: -6s; } .mo-au.c { animation-duration: 22s; animation-delay: -3s; }
+/* Química: burbujas */
+@keyframes mo-bub { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: .9; } 50% { transform: translate(12px, -450px); } 100% { transform: translate(-8px, -940px); opacity: 0; } }
+.mo-bub { fill: rgba(255, 200, 255, .08); stroke: rgba(240, 200, 255, .55); stroke-width: 1; animation: mo-bub 14s linear infinite; }
+/* Quantum: rayos de luz que giran */
+@keyframes mo-spin { to { transform: translate(200px, 330px) rotate(360deg); } }
+@keyframes mo-beam { 0%, 100% { opacity: .1; } 50% { opacity: .35; } }
+.mo-beams { animation: mo-spin 90s linear infinite; transform-box: view-box !important; transform-origin: 0 0; mix-blend-mode: screen; }
+.mo-beams { transform: translate(200px, 330px); }
+.mo-beam { opacity: .2; filter: blur(3px); animation: mo-beam 6s ease-in-out infinite; }
+/* Programación: lluvia de código */
+@keyframes mo-code { from { transform: translateY(-40px); } to { transform: translateY(900px); } }
+.mo-code { fill: #4fe08a; opacity: .28; font: 13px ui-monospace, Consolas, monospace; animation: mo-code 12s linear infinite; transform-box: view-box !important; }
+/* Matemática: fórmulas de tiza flotando */
+@keyframes mo-chalk { 0% { transform: translate(0, 0) rotate(-3deg); opacity: 0; } 15% { opacity: .35; } 85% { opacity: .3; } 100% { transform: translate(18px, -160px) rotate(4deg); opacity: 0; } }
+.mo-chalk { fill: #f3efe2; font-family: 'Segoe Print', 'Bradley Hand', cursive; animation: mo-chalk 24s ease-in-out infinite; }
+/* Biología: células que se desplazan */
+@keyframes mo-cell { 0% { transform: translate(0, 0) scale(1); } 33% { transform: translate(18px, -24px) scale(1.08); } 66% { transform: translate(-14px, -40px) scale(.95); } 100% { transform: translate(0, 0) scale(1); } }
+.mo-cell { animation: mo-cell 20s ease-in-out infinite; }
+.mo-cell-m { fill: rgba(90, 180, 255, .07); stroke: rgba(120, 200, 255, .4); stroke-width: 1; }
+.mo-cell-n { fill: rgba(140, 150, 255, .3); }
+/* Medieval: velas y polvo */
+@keyframes mo-candle { 0%, 100% { opacity: .85; transform: scale(1); } 30% { opacity: .65; transform: scale(.96); } 60% { opacity: 1; transform: scale(1.04); } }
+@keyframes mo-dust { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .8; } 100% { transform: translate(20px, -140px); opacity: 0; } }
+.mo-candle { mix-blend-mode: screen; animation: mo-candle 3.2s ease-in-out infinite; transform-origin: center; }
+.mo-candle.b { animation-duration: 4.1s; }
+.mo-dust { fill: #ffdca0; animation: mo-dust 14s linear infinite; }
+body.zen .style-motion { opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .style-motion * { animation: none !important; } }

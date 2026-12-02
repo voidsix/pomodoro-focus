@@ -1,6 +1,6 @@
 // Service worker: la app siempre busca la versión nueva en internet y guarda una copia
 // para cuando no hay conexión. Así las actualizaciones llegan solas y sigue andando offline.
-const CACHE = 'foco-v68';
+const CACHE = 'foco-v69';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'catalog.js', 'fb.js', 'rooms.js', 'community.js', 'coach.js', 'estilos-arte.js', 'account.js', 'firebase-config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
