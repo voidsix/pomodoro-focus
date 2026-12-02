@@ -26,9 +26,12 @@
     <button data-mode-btn="focus" aria-pressed="true">Foco</button>
     <button data-mode-btn="short" aria-pressed="false">Descanso</button>
   </nav>
+  <div class="top-acts">
+  <button id="coach-btn" class="gear-btn coach-btn" type="button" aria-label="Asistente con IA: pedile 3 pasos para arrancar cuando te trabás" title="Asistente con IA: si te trabaste, te arma 3 pasos para arrancar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></button>
   <button id="opts-btn" class="gear-btn" aria-haspopup="dialog" aria-label="Opciones" title="Opciones">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
   </button>
+  </div>
 </header>
 
 <main>
@@ -98,7 +101,6 @@
       </button>
     </div>
 
-    <button id="coach-btn" class="coach-pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>Me trabé · ayuda con IA</button>
     <p id="my-quote" class="my-quote" hidden></p>
     <button id="plant" class="plant" hidden aria-label="Tu plantita"></button>
     <div id="gadgets" class="gadgets" aria-label="Tus gadgets"></div>
@@ -240,6 +242,7 @@
         <label class="check"><input type="checkbox" name="autoStart"> Encadenar automáticamente</label>
         <label class="check"><input type="checkbox" name="sound"> Sonido al terminar</label>
         <label class="check"><input type="checkbox" name="notify"> Notificaciones</label>
+        <label class="check"><input type="checkbox" name="coach"> Asistente con IA (✨ arriba: si te trabás, te arma 3 pasos para arrancar)</label>
       </form>
     </details>
     <h3>Recordatorio diario</h3>

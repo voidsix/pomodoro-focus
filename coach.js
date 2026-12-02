@@ -101,16 +101,18 @@ function showCoach(block, auto = false) {
   box.setAttribute('aria-label', 'Asistente de foco');
   box.innerHTML = `
     <button class="rate-x" aria-label="Cerrar">×</button>
-    <span class="coach-badge">Asistente Foco</span>
+    <span class="coach-badge">✨ Asistente con IA</span>
     <p>${esc(block.title)}</p>
+    <small class="coach-what">La IA lee tu materia, tu tema y las distracciones que anotaste, y te arma 3 pasos cortos para volver a arrancar.</small>
     <div class="coach-actions">
       <button class="ghost sm" data-coach="suave">Pasar a 15′ suave</button>
-      <button class="add sm" data-coach="ai">Destrabar en 3 pasos</button>
+      <button class="add sm" data-coach="ai">✨ Pedir 3 pasos</button>
     </div>
-    <div class="coach-body" hidden></div>`;
+    <div class="coach-body" hidden></div>
+    <button type="button" class="link coach-off" data-coach="off">No mostrar más el asistente</button>`;
   document.body.appendChild(box);
   requestAnimationFrame(() => box.classList.add('on'));
-  // Pedido a mano (botón «Me trabé»): va directo a los 3 pasos
+  // auto: abre y pide los 3 pasos sin esperar el toque
   if (auto) setTimeout(() => box.querySelector('[data-coach="ai"]')?.click(), 0);
 
   const close = () => { box.classList.remove('on'); setTimeout(() => box.remove(), 350); };
@@ -119,6 +121,7 @@ function showCoach(block, auto = false) {
   box.addEventListener('click', async (e) => {
     if (e.target.closest('.rate-x')) { clearTimeout(autoClose); return close(); }
     const act = e.target.closest('[data-coach]')?.dataset.coach;
+    if (act === 'off') { clearTimeout(autoClose); window.dispatchEvent(new CustomEvent('foco:coach-off')); return close(); }
     if (act === 'suave') {
       window.dispatchEvent(new CustomEvent('foco:coach-apply', { detail: { preset: 'suave' } }));
       clearTimeout(autoClose);
@@ -150,9 +153,10 @@ function showCoach(block, auto = false) {
 window.addEventListener('foco:signal', (e) => {
   const sig = e.detail;
   if (!sig || !sig.type) return;
+  if (document.body.classList.contains('coach-off')) return;
   if (sig.type === 'ask') {
     const what = sig.topicName || sig.task;
-    showCoach({ reason: 'pidió ayuda para arrancar', title: what ? `Vamos a destrabar "${what}"` : 'Vamos a destrabarte', detail: sig }, true);
+    showCoach({ reason: 'pidió ayuda para arrancar', title: what ? `¿Te trabaste con "${what}"?` : '¿Te trabaste?', detail: sig });
     return;
   }
   events.push({ ...sig, ts: Date.now() });

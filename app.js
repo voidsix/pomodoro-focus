@@ -28,7 +28,7 @@
   ];
   const LABELS = { focus: 'Tiempo de foco', short: 'Descanso corto', long: 'Descanso largo' };
   const DEFAULTS = {
-    focus: 25, short: 5, long: 15, every: 4, autoStart: false, sound: true, notify: false,
+    focus: 25, short: 5, long: 15, every: 4, autoStart: false, sound: true, notify: false, coach: true,
     ambient: 'none', ambientVol: 50, ambientBreaks: false, music: 'none', musicVol: 45, freq: 'none', freqVol: 60, alarm: 'bell', skin: 'mar', style: 'clasico'
   };
   const STYLES = [
@@ -909,10 +909,15 @@
   }
   function fillForm() {
     for (const k of ['focus', 'short', 'long', 'every']) el.form.elements[k].value = settings[k];
-    for (const k of ['autoStart', 'sound', 'notify']) el.form.elements[k].checked = settings[k];
+    for (const k of ['autoStart', 'sound', 'notify', 'coach']) el.form.elements[k].checked = settings[k] !== false && (k === 'coach' || settings[k]);
   }
+  // Asistente con IA: se puede apagar en Opciones › Tiempos (oculta el ✨ y los avisos automáticos)
+  const applyCoach = () => document.body.classList.toggle('coach-off', settings.coach === false);
+  applyCoach();
+  window.addEventListener('foco:coach-off', () => { settings.coach = false; if (el.form.elements.coach) el.form.elements.coach.checked = false; applySettings(); toast('Asistente apagado. Lo volvés a prender en Opciones › Tiempos.'); });
   function applySettings() {
     store.set('settings', settings);
+    applyCoach();
     renderPresets();
     if (!timer) { remaining = total(); }
     if (cycle > settings.every) cycle = 0;
@@ -983,7 +988,7 @@
       detail: { type, subject: s ? s.name : '', subjectId: currentSub, task: el.task.value.trim(), ...extra }
     }));
   }
-  // Botón «Me trabé»: abre el asistente a pedido, con la materia y el tema de ahora
+  // Botón ✨ de arriba: abre el asistente a pedido, con la materia y el tema de ahora
   $('#coach-btn')?.addEventListener('click', () => { const tp = curTopic && findTopic(curTopic).t; emitSignal('ask', tp ? { topicName: tp.name } : {}); });
   window.addEventListener('foco:coach-apply', (e) => {
     const { preset, taskText } = e.detail || {};
