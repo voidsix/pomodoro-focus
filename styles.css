@@ -2171,3 +2171,28 @@ body.gd-edit .gadgets { background: repeating-linear-gradient(0deg, transparent 
 :root[data-style=tubos] .modes button[aria-pressed=true], :root[data-style=tubos] .modes .on { color: #1a0d04; }
 :root[data-style=tubos] .greet, :root[data-style=tubos] .zen-caption { font-family: ui-monospace, Consolas, monospace; letter-spacing: .04em; color: #ffcf9e; }
 @media (prefers-reduced-motion: reduce) { body.gd-edit .gd { animation: none; } .tube.chg b { animation: none; } .gc-s { animation: none; } .gw-wave { animation: none; } }
+
+/* ---------- Plan: minimizar tarjeta y ordenar «Para repasar» ---------- */
+.plan-rest { display: grid; gap: 12px; }
+.plan-rest[hidden] { display: none; }
+.plan-min-btn { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; transition: color .2s, border-color .2s; }
+.plan-min-btn:hover { color: var(--text); border-color: var(--accent); }
+.plan-min-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s var(--ease); }
+.plan-min-btn[aria-expanded="false"] svg { transform: rotate(180deg); }
+.review-hint { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.review-row:has(.rv-grip) { grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
+.rv-grip { cursor: grab; touch-action: none; user-select: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 6px 4px; margin: -6px 0; border-radius: 8px; }
+.rv-grip:hover { color: var(--text); background: var(--surface); }
+.review.sorting { user-select: none; }
+.review-row.dragging { position: relative; z-index: 2; border-radius: 10px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / .35); outline: 1px solid color-mix(in srgb, var(--lv-meh) 60%, transparent); }
+.review-row.dragging .rv-grip { cursor: grabbing; color: var(--text); }
+.rv-move { display: inline-flex; gap: 2px; }
+.rv-move button { width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; }
+.rv-move button:hover:not(:disabled) { color: var(--text); background: var(--surface); }
+.rv-move button:disabled { opacity: .25; cursor: default; }
+.review-row:has(.rv-grip) { gap: 8px; }
+/* En pantallas táctiles se ordena arrastrando: las flechitas quedan solo para mouse y teclado */
+@media (pointer: coarse) {
+  .review-row:has(.rv-grip) { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .rv-move { display: none; }
+}

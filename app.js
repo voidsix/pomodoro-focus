@@ -1277,6 +1277,15 @@
   // Para cada materia con final: temas que faltan × pomodoros por tema, repartidos en los días
   // que quedan. El día antes del final queda libre para repasar (si hay 3 días o más).
   const openPlans = new Set();
+  // Materias con la tarjeta minimizada (se ve hasta «Próximo tema»); se recuerda en este dispositivo
+  const minPlans = new Set(store.get('plan-min', []));
+  // Guarda el orden de «Para repasar» (ids visibles en el orden nuevo + el resto como estaba)
+  function setReviewOrder(sid, ids) {
+    const s = subById(sid); if (!s) return;
+    const all = planFor(s).weak.map((t) => t.id);
+    s.reviewOrder = [...ids, ...all.filter((id) => !ids.includes(id))];
+    saveSubjects(); renderPlan();
+  }
   let planView = store.get('plan-view', 'cards');
   let planCalMonth = null;
   let planCalDay = isoToday();
@@ -1373,9 +1382,15 @@
     const scope = topics.filter((t) => inEval(ev, t));
     const left = scope.filter((t) => !t.done).length;
     const done = doneToday(s.id);
-    const weak = scope.filter((t) => t.level === 'hard' || t.level === 'meh').sort((a, b) => (a.level === 'hard' ? 0 : 1) - (b.level === 'hard' ? 0 : 1));
+    // "Para repasar": primero lo que cuesta; si la persona los ordenó arrastrando, manda su orden
+    const ro = Array.isArray(s.reviewOrder) && s.reviewOrder.length ? s.reviewOrder : null;
+    const hardFirst = (t) => (t.level === 'hard' ? 0 : 1);
+    const rank = (t) => { const i = ro ? ro.indexOf(t.id) : -1; return i >= 0 ? i : 1e4 + hardFirst(t); };
+    const weak = scope.filter((t) => t.level === 'hard' || t.level === 'meh').sort((a, b) => rank(a) - rank(b));
     const allDone = topics.filter((t) => t.done).length;
-    const base = { d, ev, total, left, allDone, done, weak, pending: scope.filter((t) => !t.done), next: scope.find((t) => !t.done) || weak[0] || null };
+    // Si ordenaste "Para repasar", el de arriba pasa a ser el próximo tema
+    const next = (ro && weak[0]) || scope.find((t) => !t.done) || weak[0] || null;
+    const base = { d, ev, total, left, allDone, done, weak, pending: scope.filter((t) => !t.done), next };
     if (d === null) return { ...base, kind: 'nodate', target: 0 };
     if (d < 0) return { ...base, kind: 'past', target: 0 };
     if (d === 0) return { ...base, kind: 'exam', target: 0 };
@@ -1543,15 +1558,17 @@
             <div class="plan-title"><b>${esc(s.name)}</b><small>${when} <button type="button" class="link parc-link" data-open-parc="${s.id}">+ parcial</button></small></div>
             <em class="st ${cls}">${label}</em>
             <button class="share-mini" data-share="${s.id}" title="Compartir en historias" aria-label="Compartir tu avance en ${esc(s.name)}"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+            <button type="button" class="plan-min-btn" data-plan-min="${s.id}" aria-expanded="${!minPlans.has(s.id)}" title="${minPlans.has(s.id) ? 'Mostrar todo' : 'Minimizar'}" aria-label="${minPlans.has(s.id) ? 'Mostrar todo el plan de' : 'Minimizar el plan de'} ${esc(s.name)}"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
           </header>
           ${todayLine}
           ${p.total ? `<div class="plan-progress"><span class="track-h"><i style="width:${pct}%;background:${color}"></i></span><small>${p.allDone} de ${p.total} temas listos</small></div>` : ''}
           ${next}
+          <div class="plan-rest"${minPlans.has(s.id) ? ' hidden' : ''}>
           ${examBanner(s, p)}
           ${fcDueLine(s)}
           ${all.length ? `${topicPanel(s, all)}
             <div class="map-legend"><span class="lv-ok">Lo tengo</span><span class="lv-meh">Más o menos</span><span class="lv-hard">Me cuesta</span><span class="lv-new">Sin ver</span><button class="link" data-how>¿Cómo funciona?</button></div>` : ''}
-          ${p.weak.length && p.kind !== 'past' ? `<div class="review"><div class="review-head"><span>Para repasar · ${p.weak.length}</span><button class="link" data-exam="${s.id}">Repaso express</button></div>${p.weak.slice(0, 5).map((t) => `<div class="review-row"><i class="lv-${t.level}"></i><b>${esc(t.name)}</b><button class="chip-sm" data-study="${s.id}|${t.id}">Repasar</button></div>`).join('')}</div>` : ''}
+          ${p.weak.length && p.kind !== 'past' ? `<div class="review"><div class="review-head"><span>Para repasar · ${p.weak.length}</span><button class="link" data-exam="${s.id}">Repaso express</button></div>${p.weak.length > 1 ? '<small class="review-hint">Arrastrá desde ⠿ para ordenarlos: el de arriba pasa a «Próximo tema».</small>' : ''}${p.weak.slice(0, 5).map((t, i, arr) => `<div class="review-row" data-rv="${s.id}|${t.id}">${p.weak.length > 1 ? `<span class="rv-grip" data-grip aria-hidden="true">⠿</span>` : ''}<i class="lv-${t.level}"></i><b>${esc(t.name)}</b>${p.weak.length > 1 ? `<span class="rv-move"><button type="button" data-rv-move="${s.id}|${t.id}|-1" aria-label="Subir ${esc(t.name)}"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" data-rv-move="${s.id}|${t.id}|1" aria-label="Bajar ${esc(t.name)}"${i === arr.length - 1 && arr.length === p.weak.length ? ' disabled' : ''}>▼</button></span>` : ''}<button class="chip-sm" data-study="${s.id}|${t.id}">Repasar</button></div>`).join('')}</div>` : ''}
           <details ${open ? 'open' : ''} data-details="${s.id}">
             <summary>Editar temas y ajustes</summary>
             <ul class="topics">${topics || '<li class="empty">Sin temas todavía.</li>'}</ul>
@@ -1569,6 +1586,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Borrar materia
             </button>
           </details>
+          </div>
         </article>`;
     }).join('') + '<button class="link plan-more" data-open-tab="materias">+ Agregar otra materia</button>';
   }
@@ -1725,7 +1743,43 @@
       s.exam = t.value || ''; saveSubjects(); renderSubjects();
     }
   });
+  // Arrastrar temas de «Para repasar» desde la manija ⠿ (mouse o dedo)
+  $('#plan').addEventListener('pointerdown', (e) => {
+    const grip = e.target.closest('[data-grip]'); if (!grip) return;
+    const row = grip.closest('.review-row'), list = row.parentElement;
+    e.preventDefault();
+    row.classList.add('dragging'); list.classList.add('sorting');
+    // Se escucha en window: al mover la fila en el DOM la manija pierde el "pointer capture"
+    const move = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const rows = [...list.querySelectorAll('.review-row:not(.dragging)')];
+      const after = rows.find((r) => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+      if (after) { if (after.previousElementSibling !== row) list.insertBefore(row, after); }
+      else if (rows.length && rows[rows.length - 1].nextElementSibling !== row) rows[rows.length - 1].after(row);
+    };
+    const end = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (ev.type === 'pointerup') move(ev);
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+      row.classList.remove('dragging'); list.classList.remove('sorting');
+      const refs = [...list.querySelectorAll('.review-row')].map((r) => r.dataset.rv.split('|'));
+      if (refs.length) setReviewOrder(refs[0][0], refs.map((x) => x[1]));
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  });
   $('#plan').addEventListener('click', (e) => {
+    const mn =e.target.closest('[data-plan-min]');
+    if (mn) { const id = mn.dataset.planMin; minPlans.has(id) ? minPlans.delete(id) : minPlans.add(id); store.set('plan-min', [...minPlans]); renderPlan(); return; }
+    const mv = e.target.closest('[data-rv-move]');
+    if (mv) {
+      const [sid, tid, dir] = mv.dataset.rvMove.split('|');
+      const ids = planFor(subById(sid)).weak.map((t) => t.id), i = ids.indexOf(tid), j = i + Number(dir);
+      if (i < 0 || j < 0 || j >= ids.length) return;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      setReviewOrder(sid, ids);
+      $(`[data-rv-move="${sid}|${tid}|${dir}"]`)?.focus();
+      return;
+    }
     const addU = e.target.closest('[data-add-unit]');
     if (addU) {
       const [sid, i] = addU.dataset.addUnit.split('|'); const s = subById(sid); const c = s && catById(s.cat);
