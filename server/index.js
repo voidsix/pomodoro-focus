@@ -137,9 +137,9 @@ functions.http('api', async (req, res) => {
           'Respondé en JSON estricto con 2 campos: "message" (1 oración corta y empática) y "steps" (array de exactamente 3 micro-pasos accionables de <12 palabras cada uno para destrabarse en 10 minutos).'
         ].filter(Boolean).join('\n');
 
-        const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
+        const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 400, temperature: 0.5, thinkingConfig: { thinkingBudget: 0 } }

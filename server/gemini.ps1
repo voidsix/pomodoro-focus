@@ -13,13 +13,13 @@ $project = 'foco-estudio-1b47c'
 $sec = Read-Host 'Pegá la clave de Gemini' -AsSecureString
 $key = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
 $key = ($key + '').Trim()
-if ($key -notlike 'AIza*' -or $key.Length -lt 30) {
+if ($key.Length -lt 30 -or $key -match '\s') {
   Write-Host ''
-  Write-Host 'Eso no parece una clave de Gemini (tiene que empezar con AIza y ser larga). No guardé nada.' -ForegroundColor Yellow
+  Write-Host 'Eso no parece una clave de Gemini (es muy corta o tiene espacios). No guardé nada.' -ForegroundColor Yellow
   Write-Host 'Copiala de nuevo desde aistudio.google.com/apikey y volvé a correr el script.' -ForegroundColor Yellow
   return
 }
-Write-Host ('Clave recibida: AIza...' + $key.Substring($key.Length - 4) + ' (' + $key.Length + ' caracteres)') -ForegroundColor Green
+Write-Host ('Clave recibida: ' + $key.Substring(0, 2) + '...' + $key.Substring($key.Length - 4) + ' (' + $key.Length + ' caracteres)') -ForegroundColor Green
 $tmp = Join-Path $env:TEMP ('g' + [guid]::NewGuid().ToString('N') + '.txt')
 [IO.File]::WriteAllText($tmp, $key)
 try {
