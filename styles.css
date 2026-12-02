@@ -1822,3 +1822,62 @@ body.zen .dial-deco { inset: -16%; }
 @media (prefers-reduced-motion: reduce) { :root[data-style=quimica] body::before,
 :root[data-style=quantum] body::before,
 :root[data-style=medieval] body::before { animation: none; } }
+
+/* ======================= Tu espacio ======================= */
+.mine { display: grid; gap: 4px; margin-bottom: 8px; }
+.mine h3 { margin-top: 0; }
+.mine .hint.sm { font-size: 13px; margin: 4px 0 0; }
+.mine-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .mine-grid { grid-template-columns: 1fr; } }
+.mine-f { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.mine-f input { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-2); background: var(--surface-2); color: var(--text); font: inherit; font-size: 15px; font-weight: 500; }
+.mine-l { margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.mine-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.mine-font { display: grid; gap: 2px; justify-items: center; min-width: 84px; padding: 8px 10px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.mine-font b { font-size: 20px; color: var(--text); }
+.mine-font span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.mine-font.on, .mine-color.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.mine-colors { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mine-color { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--border-2); background: var(--c, var(--surface-2)); font-size: 10.5px; font-weight: 800; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.mine-color.pick { background: conic-gradient(#ff6b6b, #f4c15d, #4fe08a, #1fcab5, #5b7cfa, #b585ff, #ff6b6b); color: #fff; font-size: 18px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.mine-color.pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.mine-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mine-photo small { color: var(--muted); font-size: 12px; width: 100%; }
+.mine-thumb { width: 64px; height: 44px; border-radius: 10px; background: center / cover; border: 1px solid var(--border-2); }
+.mine-up { display: inline-flex; align-items: center; cursor: pointer; }
+.mine .chip-sm.on { color: var(--bg); background: var(--accent); border-color: transparent; }
+/* Saludo y frase en la pantalla del reloj */
+.greet { margin: -8px 0 -6px; font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: -.01em; text-align: center; }
+.my-quote { margin: -4px 0 0; max-width: min(90%, 420px); text-align: center; font-size: 14.5px; font-style: italic; color: var(--muted); }
+.greet[hidden], .my-quote[hidden], .plant[hidden] { display: none; }
+body.zen .greet { display: none; }
+/* Letra del reloj elegida (pisa la del estilo) */
+:root[data-clock=moderna] .time, [data-clock-preview=moderna] { font-family: Manrope, system-ui, sans-serif !important; font-weight: 800 !important; letter-spacing: -.04em !important; }
+:root[data-clock=clasica] .time, [data-clock-preview=clasica] { font-family: Georgia, 'Times New Roman', serif !important; font-weight: 700 !important; letter-spacing: -.01em !important; }
+:root[data-clock=maquina] .time, [data-clock-preview=maquina] { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace !important; font-weight: 600 !important; letter-spacing: -.02em !important; }
+:root[data-clock=mano] .time, [data-clock-preview=mano] { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Neue', cursive !important; font-weight: 700 !important; letter-spacing: 0 !important; }
+:root[data-clock=fina] .time, [data-clock-preview=fina] { font-family: Manrope, system-ui, sans-serif !important; font-weight: 300 !important; letter-spacing: -.02em !important; }
+/* Plantita */
+.plant { position: absolute !important; right: max(16px, 5vw); bottom: 70px; z-index: 2 !important; width: 64px; height: 64px; padding: 0; border-radius: 16px; transition: transform .3s var(--ease); }
+.plant:hover { transform: translateY(-3px) scale(1.05); }
+.plant svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+.pl-pot { fill: #c9764a; } .pl-rim { fill: #dd8a5c; } .pl-soil { fill: #4a3426; }
+.pl-seed { fill: #b98a5a; }
+.pl-stem { stroke: #5fbf6a; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.pl-leaf { fill: #6fd17c; } .pl-leaf:nth-of-type(even) { fill: #56b866; }
+.pl-bud { fill: #ff9cc4; }
+.pl-flower { fill: #ff8fbf; } .pl-core { fill: #ffd86b; }
+.pl-cac { fill: #5fbf7a; stroke: #3f9a5a; stroke-width: 1; }
+.plant svg { transform-origin: 50% 100%; animation: pl-sway 5s ease-in-out infinite; }
+@keyframes pl-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+body.zen .plant { display: none; }
+@media (min-width: 960px) { .plant { bottom: 90px; } }
+/* Mi foto: tu imagen de fondo, con el mismo tratamiento que los estilos con foto */
+:root[data-style=mifoto] .wave, :root[data-style=mifoto] .sea, :root[data-style=mifoto] .style-art, :root[data-style=mifoto] .style-art2, :root[data-style=mifoto] .dial-deco, :root[data-style=mifoto] .dial-art { display: none; }
+:root[data-style=mifoto] body::before { -webkit-mask-image: none; mask-image: none; background-size: cover; background-position: center; background-repeat: no-repeat;
+  background-image: radial-gradient(circle at 50% 42%, rgba(0,0,0,.28) 0%, rgba(0,0,0,.76) 100%), var(--myphoto); }
+:root[data-style=mifoto] { --surface: rgba(14, 16, 18, .62); --surface-2: rgba(255,255,255,.06); --border: rgba(255,255,255,.1); --border-2: rgba(255,255,255,.18); }
+:root[data-style=mifoto] .track { fill: rgba(6, 8, 12, .34); stroke: rgba(255,255,255,.08); }
+:root[data-style=mifoto] .dial::before { content: ''; position: absolute; inset: 7%; border-radius: 50%; z-index: 0; backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); box-shadow: inset 0 0 44px rgba(0,0,0,.4); }
+:root[data-style=mifoto] .time { text-shadow: 0 2px 26px rgba(0,0,0,.6); }
+:root[data-style=mifoto] .study-card, :root[data-style=mifoto] .panel.band, :root[data-style=mifoto] .modes { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }

@@ -44,7 +44,8 @@
     { id: 'medieval', name: 'Medieval', desc: 'tinta y serif clásica', icon: '📜' },
     { id: 'quimica', name: 'Química', desc: 'moléculas y enlaces', icon: '⚗' },
     { id: 'espacio', name: 'Espacio', desc: 'estrellas y anillos', icon: '🪐' },
-    { id: 'lluvia', name: 'Lluvia', desc: 'gotas en el vidrio', icon: '🌧' }
+    { id: 'lluvia', name: 'Lluvia', desc: 'gotas en el vidrio', icon: '🌧' },
+    { id: 'mifoto', name: 'Mi foto', desc: 'tu propia imagen', icon: '🖼' }
   ];
   const SKINS = [
     { id: 'mar', name: 'Mar', desc: 'verde agua', bg: '#04141a', a: ['#1fcab5', '#2a9fd8'] },
@@ -176,7 +177,7 @@
     if (!quiet) alertDone(wasFocus ? '¡Pomodoro completo! Tomate un descanso.' : 'Fin del descanso. A enfocarse.');
     mode = next; bonus = 0; remaining = total();
     persist(); render(); renderStats();
-    if (wasFocus && !quiet) { celebrateStreak(); celebrateGoal(); }
+    if (wasFocus && !quiet) { celebrateStreak(); celebrateGoal(); renderPlant(); }
     if (wasFocus && !quiet) setTimeout(() => window.__focoInstall && !document.querySelector('.rate') && offerInstall(), 9000);
     document.body.classList.add('done');
     setTimeout(() => document.body.classList.remove('done'), 2000);
@@ -883,6 +884,7 @@
   });
   $('#styles')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-style-opt]'); if (!b) return;
+    if (b.dataset.styleOpt === 'mifoto' && !myPhoto()) { $('#my-photo-in')?.click(); return; }
     settings.style = b.dataset.styleOpt; store.set('settings', settings);
     renderSkins();
   });
@@ -1983,6 +1985,7 @@
     const top = Math.max(1, ...rows.map((r) => r[1]));
     const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`);
     renderByTopic();
+    renderMine();
     renderGoal();
     el.bySubject.innerHTML = rows.length
       ? rows.map(([id, m]) => {
@@ -2770,6 +2773,128 @@
     const goal = settings.weekGoal || 0; if (!goal || weekCount() !== goal) return;
     setTimeout(() => toast(`🎯 ¡Cumpliste tu objetivo de ${goal} pomodoros esta semana!`, 'fire'), 1800);
   }
+
+  // ---------- Tu espacio: personalización ----------
+  // Nombre y saludo, frase propia, letra y color del reloj, foto de fondo propia y una plantita que crece con tu estudio.
+  // Todo vive en settings (se sincroniza con tu cuenta) salvo la foto, que queda solo en este dispositivo.
+  const FONTS = [['auto', 'Del estilo'], ['moderna', 'Moderna'], ['clasica', 'Clásica'], ['maquina', 'Máquina'], ['mano', 'A mano'], ['fina', 'Fina']];
+  const RING = ['', '#1fcab5', '#5b7cfa', '#b585ff', '#ff7ab8', '#ff8f5e', '#f4c15d', '#4fe08a', '#e9edf2'];
+  const myPhoto = () => { try { return localStorage.getItem('pf:myphoto') || ''; } catch { return ''; } };
+  function applyMine() {
+    const root = document.documentElement;
+    root.dataset.clock = settings.clockFont || 'auto';
+    let st = document.getElementById('mine-style'); if (!st) { st = document.createElement('style'); st.id = 'mine-style'; document.head.appendChild(st); }
+    const c = settings.ringColor;
+    st.textContent = c ? `body, body[data-mode] { --a1: ${c} !important; --a2: color-mix(in srgb, ${c} 62%, #ffffff) !important; --accent: color-mix(in srgb, ${c} 55%, #ffffff) !important; }` : '';
+    const ph = myPhoto();
+    root.style.setProperty('--myphoto', ph ? `url("${ph}")` : 'none');
+    // Saludo
+    const g = $('#greet'), name = (settings.myName || '').trim();
+    if (g) {
+      const hr = new Date().getHours(), hi = hr < 6 ? 'Buenas noches' : hr < 13 ? 'Buen día' : hr < 20 ? 'Buenas tardes' : 'Buenas noches';
+      g.hidden = !name; g.textContent = name ? `${hi}, ${name}` : '';
+    }
+    const q = $('#my-quote'), quote = (settings.myQuote || '').trim();
+    if (q) { q.hidden = !quote; q.textContent = quote ? `“${quote}”` : ''; }
+    renderPlant();
+  }
+  // Plantita: crece con los pomodoros de la semana (se reinicia cada lunes, como un brote nuevo)
+  const PLANT_STAGES = [[0, 'Semilla'], [1, 'Brote'], [4, 'Plantita'], [8, 'Planta'], [14, 'Con pimpollos'], [20, '¡En flor!']];
+  function plantSvg(stage, kind) {
+    const pot = '<path class="pl-pot" d="M18 44 h28 l-3 16 h-22 z"/><rect class="pl-rim" x="16" y="40" width="32" height="6" rx="2"/><ellipse class="pl-soil" cx="32" cy="42" rx="13" ry="2.2"/>';
+    if (kind === 'cactus') {
+      const hgt = [0, 6, 12, 18, 22, 24][stage];
+      return `<svg viewBox="0 0 64 64">${stage ? `<rect class="pl-cac" x="27" y="${41 - hgt}" width="10" height="${hgt}" rx="5"/>` : '<ellipse class="pl-seed" cx="32" cy="40.5" rx="2.5" ry="1.6"/>'}
+        ${stage >= 3 ? '<path class="pl-cac" d="M27 30 h-5 a3 3 0 0 1 -3 -3 v-5 a3 3 0 0 1 6 0 v2 h2"/>' : ''}${stage >= 4 ? '<path class="pl-cac" d="M37 26 h5 a3 3 0 0 0 3 -3 v-4 a3 3 0 0 0 -6 0 v1 h-2"/>' : ''}
+        ${stage >= 5 ? '<circle class="pl-flower" cx="32" cy="16" r="3.5"/><circle class="pl-core" cx="32" cy="16" r="1.4"/>' : ''}${pot}</svg>`;
+    }
+    const stem = [0, 6, 14, 22, 26, 28][stage];
+    let leaves = '';
+    if (stage >= 1) leaves += '<path class="pl-leaf" d="M32 38 c-6 -1 -9 -5 -9 -8 c4 0 8 3 9 8z"/>';
+    if (stage >= 2) leaves += '<path class="pl-leaf" d="M32 33 c6 -1 9 -5 9 -8 c-4 0 -8 3 -9 8z"/>';
+    if (stage >= 3) leaves += '<path class="pl-leaf" d="M32 27 c-5 -1 -8 -4 -8 -7 c4 0 7 3 8 7z"/><path class="pl-leaf" d="M32 23 c5 -1 7 -4 7 -6 c-3 0 -6 2 -7 6z"/>';
+    if (stage === 4) leaves += '<circle class="pl-bud" cx="32" cy="13" r="2.6"/>';
+    if (stage >= 5) leaves += '<g class="pl-bloom">' + [0, 72, 144, 216, 288].map((a) => `<ellipse class="pl-flower" cx="32" cy="8.5" rx="2.6" ry="4" transform="rotate(${a} 32 13)"/>`).join('') + '<circle class="pl-core" cx="32" cy="13" r="2.2"/></g>';
+    return `<svg viewBox="0 0 64 64">${stage ? `<path class="pl-stem" d="M32 41 V${41 - stem}"/>` : '<ellipse class="pl-seed" cx="32" cy="40.5" rx="2.5" ry="1.6"/>'}${leaves}${pot}</svg>`;
+  }
+  function renderPlant() {
+    const b = $('#plant'); if (!b) return;
+    const kind = settings.plant || 'planta';
+    b.hidden = kind === 'off';
+    if (kind === 'off') return;
+    const n = weekCount();
+    let stage = 0; PLANT_STAGES.forEach(([min], i) => { if (n >= min) stage = i; });
+    const nxt = PLANT_STAGES[stage + 1];
+    b.innerHTML = plantSvg(stage, kind);
+    b.dataset.stage = stage;
+    b.title = `${PLANT_STAGES[stage][1]} · ${n} pomodoro${n === 1 ? '' : 's'} esta semana${nxt ? ` · con ${nxt[0] - n} más crece` : ''}`;
+    b.setAttribute('aria-label', b.title);
+  }
+  $('#plant')?.addEventListener('click', () => {
+    const n = weekCount(); let stage = 0; PLANT_STAGES.forEach(([min], i) => { if (n >= min) stage = i; });
+    const nxt = PLANT_STAGES[stage + 1];
+    toast(nxt ? `🌱 ${PLANT_STAGES[stage][1]}: con ${nxt[0] - n} pomodoro${nxt[0] - n === 1 ? '' : 's'} más esta semana pasa a «${nxt[1]}».` : '🌸 ¡Tu plantita está en flor! Seguí así toda la semana.');
+  });
+  function renderMine() {
+    const box = $('#mine'); if (!box) return;
+    if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; // no pisar lo que estás escribiendo
+    const ph = myPhoto(), font = settings.clockFont || 'auto', ring = settings.ringColor || '', plant = settings.plant || 'planta';
+    box.innerHTML = `
+      <h3>Tu espacio</h3>
+      <p class="hint">Hacelo tuyo: estos detalles se ven en la pantalla del reloj.</p>
+      <div class="mine-grid">
+        <label class="mine-f"><span>Tu nombre</span><input data-mine="myName" maxlength="20" placeholder="Para saludarte (ej: Vale)" value="${esc(settings.myName || '')}"></label>
+        <label class="mine-f"><span>Tu frase</span><input data-mine="myQuote" maxlength="70" placeholder="Ej: Un tema a la vez." value="${esc(settings.myQuote || '')}"></label>
+      </div>
+      <p class="mine-l">Letra del reloj</p>
+      <div class="mine-opts">${FONTS.map(([id, n]) => `<button class="mine-font${id === font ? ' on' : ''}" data-font="${id}"><b data-clock-preview="${id}">25:00</b><span>${n}</span></button>`).join('')}</div>
+      <p class="mine-l">Color del reloj</p>
+      <div class="mine-colors">${RING.map((c) => `<button class="mine-color${c === ring ? ' on' : ''}" data-ring="${c}" ${c ? `style="--c:${c}"` : ''} aria-label="${c ? 'Color ' + c : 'Del estilo'}">${c ? '' : 'Auto'}</button>`).join('')}
+        <label class="mine-color pick${ring && !RING.includes(ring) ? ' on' : ''}" style="--c:${ring && !RING.includes(ring) ? ring : '#888'}" title="Elegí cualquier color"><input type="color" data-ring-pick value="${ring || '#1fcab5'}">+</label></div>
+      <p class="mine-l">Tu foto de fondo</p>
+      <div class="mine-photo">${ph ? `<span class="mine-thumb" style="background-image:url('${ph}')"></span><button class="ghost sm" data-photo-use>Usarla</button><button class="link" data-photo-del>Quitar</button>` : ''}
+        <label class="ghost sm mine-up">${ph ? 'Cambiar foto' : 'Subir una foto'}<input id="my-photo-in" type="file" accept="image/*" hidden></label>
+        <small>Se guarda solo en este dispositivo.</small></div>
+      <p class="mine-l">Compañera de escritorio</p>
+      <div class="mine-opts">${[['planta', '🌱 Plantita'], ['cactus', '🌵 Cactus'], ['off', 'Ninguna']].map(([id, n]) => `<button class="chip-sm${id === plant ? ' on' : ''}" data-plant="${id}">${n}</button>`).join('')}</div>
+      <p class="hint sm">Crece con los pomodoros de la semana: con 20 florece. Cada lunes vuelve a ser semilla.</p>`;
+  }
+  const saveMine = () => { store.set('settings', settings); applyMine(); };
+  $('#mine')?.addEventListener('input', (e) => {
+    const k = e.target.dataset.mine; if (k) { settings[k] = e.target.value.slice(0, k === 'myName' ? 20 : 70); saveMine(); return; }
+    if (e.target.matches('[data-ring-pick]')) { settings.ringColor = e.target.value; saveMine(); }
+  });
+  $('#mine')?.addEventListener('change', (e) => { if (e.target.matches('[data-ring-pick]')) renderMine(); });
+  $('#mine')?.addEventListener('click', (e) => {
+    const f = e.target.closest('[data-font]'); if (f) { settings.clockFont = f.dataset.font; saveMine(); renderMine(); return; }
+    const c = e.target.closest('[data-ring]'); if (c) { settings.ringColor = c.dataset.ring || ''; saveMine(); renderMine(); return; }
+    const p = e.target.closest('[data-plant]'); if (p) { settings.plant = p.dataset.plant; saveMine(); renderMine(); return; }
+    if (e.target.closest('[data-photo-use]')) { settings.style = 'mifoto'; store.set('settings', settings); renderSkins(); return; }
+    if (e.target.closest('[data-photo-del]')) {
+      try { localStorage.removeItem('pf:myphoto'); } catch {}
+      if (settings.style === 'mifoto') { settings.style = 'clasico'; store.set('settings', settings); renderSkins(); }
+      applyMine(); renderMine();
+    }
+  });
+  // Subir foto: se achica a 1600 px y se guarda comprimida
+  document.addEventListener('change', async (e) => {
+    if (e.target.id !== 'my-photo-in' || !e.target.files?.[0]) return;
+    try {
+      const img = await createImageBitmap(e.target.files[0]);
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      let q = 0.82, url = c.toDataURL('image/jpeg', q);
+      while (url.length > 1400000 && q > 0.4) { q -= 0.12; url = c.toDataURL('image/jpeg', q); }
+      localStorage.setItem('pf:myphoto', url);
+      settings.style = 'mifoto'; store.set('settings', settings);
+      renderSkins(); applyMine(); renderMine();
+      toast('🖼 Listo: tu foto es el fondo de tu espacio.');
+    } catch { toast('No se pudo usar esa imagen. Probá con otra (JPG o PNG).'); }
+    e.target.value = '';
+  });
+  applyMine();
+  setInterval(applyMine, 10 * 60000); // el saludo cambia según la hora
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {
     if (saved.endAt > Date.now()) { remaining = saved.endAt - Date.now(); start(); }
