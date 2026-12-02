@@ -12,9 +12,16 @@ $project = 'foco-estudio-1b47c'
 
 $sec = Read-Host 'Pegá la clave de Gemini' -AsSecureString
 $key = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
-if (-not $key) { 'No pegaste ninguna clave.'; return }
+$key = ($key + '').Trim()
+if ($key -notlike 'AIza*' -or $key.Length -lt 30) {
+  Write-Host ''
+  Write-Host 'Eso no parece una clave de Gemini (tiene que empezar con AIza y ser larga). No guardé nada.' -ForegroundColor Yellow
+  Write-Host 'Copiala de nuevo desde aistudio.google.com/apikey y volvé a correr el script.' -ForegroundColor Yellow
+  return
+}
+Write-Host ('Clave recibida: AIza...' + $key.Substring($key.Length - 4) + ' (' + $key.Length + ' caracteres)') -ForegroundColor Green
 $tmp = Join-Path $env:TEMP ('g' + [guid]::NewGuid().ToString('N') + '.txt')
-[IO.File]::WriteAllText($tmp, $key.Trim())
+[IO.File]::WriteAllText($tmp, $key)
 try {
   if (gcloud secrets list --project $project --filter='name~gemini-api-key' --format='value(name)') {
     gcloud secrets versions add gemini-api-key --data-file="$tmp" --project $project

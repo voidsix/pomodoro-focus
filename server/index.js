@@ -142,7 +142,7 @@ functions.http('api', async (req, res) => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 250, temperature: 0.5 }
+            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 400, temperature: 0.5, thinkingConfig: { thinkingBudget: 0 } }
           })
         });
         if (gr.ok) {
@@ -154,6 +154,9 @@ functions.http('api', async (req, res) => {
               return res.json({ source: 'ai', message: String(parsed.message).slice(0, 220), steps: parsed.steps.slice(0, 3).map((s) => String(s).slice(0, 100)) });
             }
           } catch {}
+          console.warn('coach: respuesta de Gemini sin JSON válido', raw.slice(0, 200));
+        } else {
+          console.warn('coach: Gemini respondió', gr.status, (await gr.text().catch(() => '')).slice(0, 300));
         }
       }
 
