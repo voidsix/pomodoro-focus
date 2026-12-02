@@ -45,6 +45,7 @@
     { id: 'quimica', name: 'Química', desc: 'moléculas y enlaces', icon: '⚗' },
     { id: 'espacio', name: 'Espacio', desc: 'estrellas y anillos', icon: '🪐' },
     { id: 'lluvia', name: 'Lluvia', desc: 'gotas en el vidrio', icon: '🌧' },
+    { id: 'tubos', name: 'Tubos', desc: 'reloj nixie de taller', icon: '💡' },
     { id: 'mifoto', name: 'Mi foto', desc: 'tu propia imagen', icon: '🖼' }
   ];
   const SKINS = [
@@ -2901,7 +2902,7 @@
   // Cada dígito vive en un tubo de vidrio con el filamento naranja encendido; detrás se ve el "8" apagado.
   function renderNixie() {
     const box = document.getElementById('nixie'), t = document.getElementById('time'); if (!box || !t) return;
-    if (document.documentElement.dataset.clock !== 'tubos') { if (box.innerHTML) box.innerHTML = ''; box.dataset.prev = ''; return; }
+    const rt = document.documentElement; if (rt.dataset.clock !== 'tubos' && rt.dataset.style !== 'tubos') { if (box.innerHTML) box.innerHTML = ''; box.dataset.prev = ''; return; }
     const txt = t.textContent.trim(); const old = box.dataset.prev || ''; if (txt === old && box.innerHTML) return;
     box.dataset.prev = txt;
     box.innerHTML = [...txt].map((c, i) => /\d/.test(c)
@@ -2909,6 +2910,20 @@
       : '<span class="tube-sep"><i></i><i></i></span>').join('');
   }
   { const t = document.getElementById('time'); if (t) new MutationObserver(renderNixie).observe(t, { childList: true, characterData: true, subtree: true }); }
+  // Medidor de LEDs del estilo Tubos: se van apagando a medida que corre el tiempo
+  const nxMeter = document.createElement('div');
+  nxMeter.className = 'nx-meter'; nxMeter.setAttribute('aria-hidden', 'true');
+  nxMeter.innerHTML = '<i></i>'.repeat(24);
+  document.getElementById('nixie')?.after(nxMeter);
+  function renderMeter() {
+    if (document.documentElement.dataset.style !== 'tubos') return;
+    const p = document.getElementById('prog'); if (!p) return;
+    const dash = parseFloat(p.style.strokeDasharray) || 1, off = parseFloat(p.style.strokeDashoffset) || 0;
+    const lit = Math.round((1 - off / dash) * 24);
+    nxMeter.querySelectorAll('i').forEach((n, i) => n.classList.toggle('on', i < lit));
+  }
+  { const p = document.getElementById('prog'); if (p) new MutationObserver(renderMeter).observe(p, { attributes: true, attributeFilter: ['style'] }); }
+  new MutationObserver(() => { renderNixie(); renderMeter(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-style', 'data-clock'] });
 
   // ---------- Qué se ve en pantalla (normal y zen) ----------
   const SHOW_ITEMS = [['greet', 'Saludo'], ['quote', 'Tu frase'], ['card', 'Materia y tarea'], ['plant', 'Plantita'], ['gadgets', 'Gadgets'], ['motion', 'Fondo animado']];
@@ -2923,44 +2938,86 @@
   }
 
   // ---------- Gadgets: tu escritorio ----------
-  // Cositas que sumás a la pantalla del reloj y acomodás arrastrando. Quedan guardadas en este dispositivo.
-  const GD = { reloj: ['🕒', 'Reloj'], fecha: ['📅', 'Fecha'], nota: ['📝', 'Nota'], tareas: ['✅', 'Tareas'], hoy: ['🍅', 'Hoy'], examen: ['🎓', 'Próximo examen'], frase: ['💬', 'Frase del día'], agua: ['💧', 'Agua'] };
+  // Cositas que elegís de una galería, ponés en la pantalla del reloj y acomodás arrastrando. Quedan en este dispositivo.
+  const GD = {
+    reloj: ['Reloj', 'Analógico, con segundero'],
+    fecha: ['Calendario', 'La hoja del día'],
+    hoy: ['Hoy', 'Pomodoros del día y racha'],
+    semana: ['Semana', 'Tus últimos 7 días'],
+    examen: ['Próximo examen', 'Cuenta regresiva'],
+    tareas: ['Tareas', 'Lista para tildar'],
+    nota: ['Nota', 'Post-it para anotar'],
+    agua: ['Agua', 'Vasos del día'],
+    frase: ['Frase', 'Una distinta cada día']
+  };
+  const GD_MULTI = ['nota', 'tareas'];
+  const NOTE_COLORS = ['amarillo', 'rosa', 'celeste', 'verde'];
   const FRASES = ['Un tema a la vez.', 'Hecho es mejor que perfecto.', 'Cada pomodoro cuenta.', 'Lo difícil hoy es fácil mañana.', 'Constancia le gana a intensidad.', 'No hace falta tener ganas, hace falta empezar.', 'Paso chico, paso firme.', 'Entender antes que memorizar.', 'Descansar también es parte de estudiar.', 'Tu yo del examen te lo va a agradecer.', 'Hoy sembrás, mañana cosechás.', 'Veinticinco minutos y después vemos.'];
   let gadgets = (() => { try { return JSON.parse(localStorage.getItem('pf:gadgets')) || []; } catch { return []; } })();
+  gadgets = gadgets.filter((g) => GD[g.t]);
   const saveGd = () => { try { localStorage.setItem('pf:gadgets', JSON.stringify(gadgets)); } catch {} };
   const gdLayer = $('#gadgets');
+  const wd = (d) => d.toLocaleDateString('es-AR', { weekday: 'long' });
+  const hhmm = (d) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const todayN = () => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); return log.filter((x) => x.ts >= t0.getTime()).length; };
   function gdBody(g) {
     const d = new Date();
     switch (g.t) {
-      case 'reloj': return '<b class="gd-big">' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) + '</b><small>' + d.toLocaleDateString('es-AR', { weekday: 'long' }) + '</small>';
-      case 'fecha': return '<small class="gd-mon">' + d.toLocaleDateString('es-AR', { month: 'long' }) + '</small><b class="gd-big">' + d.getDate() + '</b><small>' + d.toLocaleDateString('es-AR', { weekday: 'long' }) + '</small>';
-      case 'nota': return '<textarea data-gd-note maxlength="220" placeholder="Escribí algo…" aria-label="Nota">' + esc(g.text || '') + '</textarea>';
-      case 'tareas': {
-        const it = g.items || [];
-        return '<b class="gd-t">Para hoy</b><ul>' + it.map((x, i) => '<li class="' + (x.d ? 'done' : '') + '"><button class="gd-ck" data-gd-check="' + i + '" aria-label="Marcar">' + (x.d ? '✓' : '') + '</button><span>' + esc(x.s) + '</span><button class="gd-x" data-gd-rm="' + i + '" aria-label="Quitar">×</button></li>').join('') + '</ul>'
-          + (it.length < 6 ? '<input data-gd-add maxlength="40" placeholder="+ Agregar tarea" aria-label="Nueva tarea">' : '');
+      case 'reloj': {
+        const sec = d.getSeconds(), min = d.getMinutes() * 60 + sec, hr = (d.getHours() % 12) * 3600 + min;
+        const ticks = Array.from({ length: 12 }, (_, i) => '<line class="gc-t' + (i % 3 ? '' : ' b') + '" x1="50" y1="' + (i % 3 ? 9 : 7) + '" x2="50" y2="' + (i % 3 ? 13 : 16) + '" transform="rotate(' + i * 30 + ' 50 50)"/>').join('');
+        return '<svg class="gd-clock" viewBox="0 0 100 100"><circle class="gc-face" cx="50" cy="50" r="46"/>' + ticks
+          + '<line class="gc-h" x1="50" y1="54" x2="50" y2="29" style="animation-delay:-' + hr + 's"/>'
+          + '<line class="gc-m" x1="50" y1="56" x2="50" y2="15" style="animation-delay:-' + min + 's"/>'
+          + '<line class="gc-s" x1="50" y1="60" x2="50" y2="12" style="animation-delay:-' + sec + 's"/><circle class="gc-c" cx="50" cy="50" r="2.8"/></svg>'
+          + '<small class="gd-cap">' + hhmm(d) + ' · ' + wd(d) + '</small>';
       }
+      case 'fecha': return '<div class="gf-top"><i></i><i></i><span>' + d.toLocaleDateString('es-AR', { month: 'long' }) + '</span></div><b class="gf-day">' + d.getDate() + '</b><small class="gf-wd">' + wd(d) + '</small>';
       case 'hoy': {
         const byDay = {}; log.forEach((x) => { byDay[dayKey(x.ts)] = 1; });
-        const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-        const n = log.filter((x) => x.ts >= t0.getTime()).length, st = streakOf(byDay).streak;
-        return '<b class="gd-t">Hoy</b><div class="gd-row"><span><b class="gd-big">' + n + '</b> 🍅</span><span><b class="gd-big">' + st + '</b> 🔥</span></div>';
+        const n = todayN(), st = streakOf(byDay).streak, target = settings.weekGoal ? Math.max(1, Math.ceil(settings.weekGoal / 7)) : 4;
+        const C = 2 * Math.PI * 32, f = Math.min(1, n / target);
+        return '<div class="gh-ring"><svg viewBox="0 0 80 80"><circle class="gh-bg" cx="40" cy="40" r="32"/><circle class="gh-fg" cx="40" cy="40" r="32" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - f)).toFixed(1) + '" transform="rotate(-90 40 40)"/></svg>'
+          + '<span><b>' + n + '</b><small>de ' + target + '</small></span></div>'
+          + '<div class="gh-side"><b class="gd-t">Hoy</b><span class="gh-st' + (st ? ' lit' : '') + '">🔥 ' + st + ' ' + (st === 1 ? 'día' : 'días') + '</span><small>' + (n >= target ? '¡Meta del día! 🎉' : 'Faltan ' + (target - n) + ' 🍅') + '</small></div>';
+      }
+      case 'semana': {
+        const days = Array.from({ length: 7 }, (_, i) => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - 6 + i); return { k: dayKey(x), l: 'DLMMJVS'[x.getDay()], n: 0, t: i === 6 }; });
+        log.forEach((x) => { const dd = days.find((y) => y.k === dayKey(x.ts)); if (dd) dd.n++; });
+        const max = Math.max(1, ...days.map((x) => x.n)), tot = days.reduce((acc, x) => acc + x.n, 0);
+        return '<div class="gd-head"><b class="gd-t">Semana</b><small>' + tot + ' 🍅</small></div><div class="gs-bars">'
+          + days.map((x) => '<span class="' + (x.t ? 't' : '') + '" title="' + x.n + '"><i style="height:' + Math.max(6, Math.round(x.n / max * 100)) + '%"></i><em>' + x.l + '</em></span>').join('') + '</div>';
       }
       case 'examen': {
         let best = null;
         subjects.forEach((sj) => { const ev = nextEval(sj); if (ev && daysUntil(ev.date) >= 0 && (!best || ev.date < best.ev.date)) best = { sj, ev }; });
-        if (!best) return '<b class="gd-t">Próximo examen</b><small>Cargá la fecha en Materias</small>';
-        const n = daysUntil(best.ev.date), name = best.ev.final ? 'final' : esc(best.ev.name);
-        return '<b class="gd-t">' + esc(best.sj.name) + '</b><b class="gd-big">' + (n === 0 ? '¡Hoy!' : n) + '</b><small>' + (n === 0 ? 'Mucha suerte 🍀' : (n === 1 ? 'día' : 'días') + ' para el ' + name) + '</small>';
+        if (g.id.startsWith('pv-') && !best) best = { sj: { name: 'Química General' }, ev: { name: 'Parcial 2', date: '', final: false }, demo: 12 };
+        if (!best) return '<b class="gd-t">Próximo examen</b><small class="ge-empty">Cargá la fecha en Materias y acá ves cuánto falta.</small>';
+        const n = best.demo ?? daysUntil(best.ev.date), name = best.ev.final ? 'Final' : esc(best.ev.name);
+        return '<b class="gd-t">' + name + '</b><div class="ge-row ' + (n <= 3 ? 'hot' : n <= 7 ? 'warm' : '') + '"><b class="ge-n">' + (n === 0 ? '¡Hoy!' : n) + '</b>' + (n ? '<small>' + (n === 1 ? 'día' : 'días') + '</small>' : '') + '</div><small class="ge-sub">' + esc(best.sj.name) + '</small>';
       }
-      case 'frase': return '<p class="gd-q">“' + FRASES[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % FRASES.length] + '”</p>';
+      case 'tareas': {
+        const it = g.items || [], done = it.filter((x) => x.d).length;
+        return '<div class="gd-head"><b class="gd-t">Para hoy</b>' + (it.length ? '<small>' + done + '/' + it.length + '</small>' : '') + '</div><ul>'
+          + it.map((x, i) => '<li class="' + (x.d ? 'done' : '') + '"><button class="gd-ck" data-gd-check="' + i + '" aria-label="Marcar">' + (x.d ? '✓' : '') + '</button><span>' + esc(x.s) + '</span><button class="gd-x" data-gd-rm="' + i + '" aria-label="Quitar">×</button></li>').join('') + '</ul>'
+          + (it.length < 6 ? '<input data-gd-add maxlength="40" placeholder="+ Agregar tarea" aria-label="Nueva tarea">' : '');
+      }
+      case 'nota': return '<span class="gn-tape"></span><textarea data-gd-note maxlength="220" placeholder="Escribí algo…" aria-label="Nota">' + esc(g.text || '') + '</textarea><button class="gn-color" data-gd-color aria-label="Cambiar color de la nota"></button>';
       case 'agua': {
-        const n = g.day === dayKey(Date.now()) ? (g.n || 0) : 0;
-        return '<b class="gd-t">Agua · ' + n + '/8</b><div class="gd-cups">' + Array.from({ length: 8 }, (_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('') + '</div><button class="gd-btn" data-gd-water>+ 1 vaso</button>';
+        const n = g.day === dayKey(Date.now()) ? (g.n || 0) : 0, y = (74 - 66 * n / 8).toFixed(1);
+        return '<button class="gw-glass" data-gd-water aria-label="Sumar un vaso"><svg viewBox="0 0 60 80"><defs><clipPath id="gwc-' + g.id + '"><path d="M9 6 H51 L45.5 74 H14.5 Z"/></clipPath></defs>'
+          + '<g clip-path="url(#gwc-' + g.id + ')"><rect class="gw-water" x="0" y="' + y + '" width="60" height="80"/><path class="gw-wave" d="M-30 ' + y + ' q7.5 -3.5 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 v5 h-90z"/></g>'
+          + '<path class="gw-glass-o" d="M9 6 H51 L45.5 74 H14.5 Z"/><path class="gw-shine" d="M15 12 L18.5 66"/></svg></button>'
+          + '<div class="gw-side"><b class="gd-t">Agua</b><b class="gd-big">' + n + '<small>/8</small></b><small>' + (n >= 8 ? '¡Bien hidratado!' : 'Tocá el vaso') + '</small>' + (n ? '<button class="gd-mini" data-gd-water-minus aria-label="Restar un vaso">−1</button>' : '') + '</div>';
+      }
+      case 'frase': {
+        const i = (Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) + (g.qi || 0)) % FRASES.length;
+        return '<span class="gq-mark">“</span><p class="gd-q">' + FRASES[i] + '</p><button class="gd-mini gq-next" data-gd-next aria-label="Otra frase">↻</button>';
       }
     }
     return '';
   }
+  const gdCls = (g) => 'gd gd-' + g.t + (g.t === 'nota' ? ' c-' + (g.c || 'amarillo') : '');
   function clampGd() {
     if (!gdLayer) return;
     const W = gdLayer.clientWidth, H = gdLayer.clientHeight;
@@ -2971,44 +3028,62 @@
   }
   function renderGadgets() {
     if (!gdLayer) return;
-    gdLayer.innerHTML = gadgets.map((g) => '<div class="gd gd-' + g.t + '" data-gid="' + g.id + '" style="left:' + g.x + '%;top:' + g.y + '%"><button class="gd-del" data-gd-del aria-label="Quitar ' + GD[g.t][1] + '">×</button><div class="gd-in">' + gdBody(g) + '</div></div>').join('');
+    gdLayer.innerHTML = gadgets.map((g) => '<div class="' + gdCls(g) + '" data-gid="' + g.id + '" style="left:' + g.x + '%;top:' + g.y + '%"><button class="gd-del" data-gd-del aria-label="Quitar ' + GD[g.t][0] + '">×</button><div class="gd-in">' + gdBody(g) + '</div></div>').join('');
     requestAnimationFrame(clampGd);
   }
+  const refreshGd = (g) => { const n = gdLayer?.querySelector('[data-gid="' + g.id + '"]'); if (n) { n.className = gdCls(g); n.querySelector('.gd-in').innerHTML = gdBody(g); } };
   function tickGadgets() {
-    if (!gdLayer) return;
-    gadgets.forEach((g) => {
-      if (!['reloj', 'fecha', 'hoy', 'examen', 'frase', 'agua'].includes(g.t)) return;
-      const n = gdLayer.querySelector('[data-gid="' + g.id + '"] .gd-in'); if (n) n.innerHTML = gdBody(g);
-    });
+    gadgets.forEach((g) => { if (['reloj', 'fecha', 'hoy', 'semana', 'examen', 'frase', 'agua'].includes(g.t)) refreshGd(g); });
   }
-  setInterval(tickGadgets, 20000);
+  setInterval(tickGadgets, 30000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tickGadgets(); });
   function addGadget(t) {
-    const spots = [[3, 2], [70, 2], [3, 58], [70, 58], [3, 30], [70, 30], [36, 2], [36, 70]];
+    const spots = [[3, 2], [68, 2], [3, 80], [68, 80], [3, 40], [68, 40], [36, 2], [36, 88]];
     const free = spots.find(([x, y]) => !gadgets.some((g) => Math.abs(g.x - x) < 12 && Math.abs(g.y - y) < 12)) || [10 + Math.random() * 50, 10 + Math.random() * 50];
     const g = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t, x: free[0], y: free[1] };
     if (t === 'tareas') g.items = [];
-    gadgets.push(g); saveGd(); renderGadgets(); renderWorkspace();
+    if (t === 'nota') g.c = NOTE_COLORS[gadgets.filter((x) => x.t === 'nota').length % NOTE_COLORS.length];
+    gadgets.push(g); saveGd(); renderGadgets();
     return g;
+  }
+  // Galería para elegir: cada tarjeta muestra el gadget de verdad
+  const gdSample = (t) => ({ id: 'pv-' + t, t, items: [{ s: 'Repasar el parcial', d: true }, { s: 'Resumen tema 3', d: false }], text: 'Llevar la calculadora 🧮', n: 5, day: dayKey(Date.now()), c: 'amarillo' });
+  function galleryHtml(row) {
+    return '<div class="gdg' + (row ? ' row' : '') + '">' + Object.entries(GD).map(([t, [n, desc]]) => {
+      const c = gadgets.filter((g) => g.t === t).length, multi = GD_MULTI.includes(t);
+      const state = c ? (multi ? 'En pantalla: ' + c + ' · tocá para sumar otra' : '✓ En pantalla · tocá para sacarlo') : desc;
+      return '<div class="gdg-card' + (c ? ' on' : '') + '" role="button" tabindex="0" data-gd-pick="' + t + '" aria-pressed="' + !!c + '" aria-label="' + n + ': ' + state + '">'
+        + '<div class="gdg-pv" inert><div class="' + gdCls(gdSample(t)) + '"><div class="gd-in">' + gdBody(gdSample(t)) + '</div></div></div>'
+        + '<b>' + n + (c ? '<i class="gdg-ok">' + (multi ? c : '✓') + '</i>' : '') + '</b><small>' + state + '</small></div>';
+    }).join('') + '</div>';
+  }
+  function pickGadget(t) {
+    if (gadgets.some((g) => g.t === t) && !GD_MULTI.includes(t)) { gadgets = gadgets.filter((g) => g.t !== t); saveGd(); renderGadgets(); toast(GD[t][0] + ': lo sacaste de la pantalla'); }
+    else { addGadget(t); if (gdBar.hidden) toast(GD[t][0] + ' en pantalla ✨ Usá «Acomodar» para moverlo'); }
+    renderWorkspace(); if (!gdBar.hidden) renderGdBar(true);
   }
   const gdOf = (n) => gadgets.find((g) => g.id === n.closest('[data-gid]')?.dataset.gid);
   gdLayer?.addEventListener('click', (e) => {
     const box = e.target.closest('.gd'); if (!box) return;
     const g = gdOf(box); if (!g) return;
-    if (e.target.closest('[data-gd-del]')) { gadgets = gadgets.filter((x) => x !== g); saveGd(); renderGadgets(); renderWorkspace(); return; }
+    if (e.target.closest('[data-gd-del]')) { gadgets = gadgets.filter((x) => x !== g); saveGd(); renderGadgets(); renderWorkspace(); if (!gdBar.hidden) renderGdBar(!!gdBar.querySelector('.gdg')); return; }
     if (document.body.classList.contains('gd-edit')) return;
-    const ck = e.target.closest('[data-gd-check]'); if (ck) { const it = g.items[+ck.dataset.gdCheck]; it.d = !it.d; saveGd(); box.querySelector('.gd-in').innerHTML = gdBody(g); return; }
-    const rm = e.target.closest('[data-gd-rm]'); if (rm) { g.items.splice(+rm.dataset.gdRm, 1); saveGd(); box.querySelector('.gd-in').innerHTML = gdBody(g); return; }
+    const ck = e.target.closest('[data-gd-check]'); if (ck) { const it = g.items[+ck.dataset.gdCheck]; it.d = !it.d; saveGd(); refreshGd(g); return; }
+    const rm = e.target.closest('[data-gd-rm]'); if (rm) { g.items.splice(+rm.dataset.gdRm, 1); saveGd(); refreshGd(g); return; }
+    if (e.target.closest('[data-gd-color]')) { g.c = NOTE_COLORS[(NOTE_COLORS.indexOf(g.c || 'amarillo') + 1) % NOTE_COLORS.length]; saveGd(); box.className = gdCls(g); return; }
+    if (e.target.closest('[data-gd-next]')) { g.qi = (g.qi || 0) + 1; saveGd(); refreshGd(g); return; }
+    const today = dayKey(Date.now());
+    if (e.target.closest('[data-gd-water-minus]')) { g.n = g.day === today ? Math.max(0, (g.n || 0) - 1) : 0; g.day = today; saveGd(); refreshGd(g); return; }
     if (e.target.closest('[data-gd-water]')) {
-      const today = dayKey(Date.now()); g.n = g.day === today ? Math.min(8, (g.n || 0) + 1) : 1; g.day = today; saveGd();
-      box.querySelector('.gd-in').innerHTML = gdBody(g); if (g.n === 8) toast('💧 ¡8 vasos! Bien hidratado.');
+      g.n = g.day === today ? Math.min(8, (g.n || 0) + 1) : 1; g.day = today; saveGd(); refreshGd(g);
+      if (g.n === 8) toast('💧 ¡8 vasos! Bien hidratado.');
     }
   });
   gdLayer?.addEventListener('keydown', (e) => {
     const inp = e.target.closest('[data-gd-add]'); if (!inp || e.key !== 'Enter') return;
     const g = gdOf(inp), v = inp.value.trim(); if (!g || !v) return;
     g.items = g.items || []; g.items.push({ s: v.slice(0, 40), d: false }); saveGd();
-    const box = inp.closest('.gd'); box.querySelector('.gd-in').innerHTML = gdBody(g); box.querySelector('[data-gd-add]')?.focus();
+    refreshGd(g); gdLayer.querySelector('[data-gid="' + g.id + '"] [data-gd-add]')?.focus();
   });
   gdLayer?.addEventListener('input', (e) => { const t = e.target.closest('[data-gd-note]'); if (t) { const g = gdOf(t); if (g) { g.text = t.value.slice(0, 220); saveGd(); } } });
   // Arrastrar (solo en modo acomodar)
@@ -3022,27 +3097,27 @@
   });
   gdLayer?.addEventListener('pointermove', (e) => {
     if (!drag) return;
-    const W = gdLayer.clientWidth, H = gdLayer.clientHeight, b = drag.box;
-    b.style.left = Math.max(0, Math.min(W - b.offsetWidth, e.clientX - drag.dx)) + 'px';
-    b.style.top = Math.max(0, Math.min(H - b.offsetHeight, e.clientY - drag.dy)) + 'px';
+    const W = gdLayer.clientWidth, H = gdLayer.clientHeight, bx = drag.box;
+    bx.style.left = Math.max(0, Math.min(W - bx.offsetWidth, e.clientX - drag.dx)) + 'px';
+    bx.style.top = Math.max(0, Math.min(H - bx.offsetHeight, e.clientY - drag.dy)) + 'px';
   });
   const endDrag = () => {
     if (!drag) return;
-    const g = gadgets.find((x) => x.id === drag.id), b = drag.box;
-    if (g) { g.x = +(b.offsetLeft / gdLayer.clientWidth * 100).toFixed(2); g.y = +(b.offsetTop / gdLayer.clientHeight * 100).toFixed(2); saveGd(); }
-    b.classList.remove('drag'); drag = null;
+    const g = gadgets.find((x) => x.id === drag.id), bx = drag.box;
+    if (g) { g.x = +(bx.offsetLeft / gdLayer.clientWidth * 100).toFixed(2); g.y = +(bx.offsetTop / gdLayer.clientHeight * 100).toFixed(2); saveGd(); }
+    bx.classList.remove('drag'); drag = null;
   };
   gdLayer?.addEventListener('pointerup', endDrag);
   gdLayer?.addEventListener('pointercancel', endDrag);
   window.addEventListener('resize', () => { renderGadgets(); });
 
-  // Modo acomodar: barra arriba con "Agregar" y "Listo"
+  // Modo acomodar: barra arriba con la galería, "Agregar" y "Listo"
   const gdBar = document.createElement('div');
   gdBar.className = 'gd-bar'; gdBar.hidden = true;
   document.body.appendChild(gdBar);
   function renderGdBar(menu) {
-    gdBar.innerHTML = '<div class="gd-bar-row"><span>Arrastrá los gadgets donde quieras</span><button class="ghost sm" data-gdb-add>' + (menu ? 'Cerrar' : '+ Agregar') + '</button><button class="add sm" data-gdb-done>Listo</button></div>'
-      + (menu ? '<div class="gd-bar-menu">' + Object.entries(GD).map(([t, [ic, n]]) => '<button class="chip-sm" data-gdb-type="' + t + '">' + ic + ' ' + n + '</button>').join('') + '</div>' : '');
+    gdBar.innerHTML = '<div class="gd-bar-row"><span>' + (menu ? 'Elegí qué gadgets querés' : 'Arrastrá los gadgets donde quieras') + '</span><button class="ghost sm" data-gdb-add>' + (menu ? 'Cerrar' : '+ Gadgets') + '</button><button class="add sm" data-gdb-done>Listo</button></div>'
+      + (menu ? galleryHtml(true) : '');
   }
   function setGdEdit(on) {
     document.body.classList.toggle('gd-edit', on);
@@ -3051,25 +3126,27 @@
   }
   gdBar.addEventListener('click', (e) => {
     if (e.target.closest('[data-gdb-done]')) { setGdEdit(false); return; }
-    if (e.target.closest('[data-gdb-add]')) { renderGdBar(!gdBar.querySelector('.gd-bar-menu')); return; }
-    const t = e.target.closest('[data-gdb-type]'); if (t) { addGadget(t.dataset.gdbType); renderGdBar(false); }
+    if (e.target.closest('[data-gdb-add]')) { renderGdBar(!gdBar.querySelector('.gdg')); return; }
+    const t = e.target.closest('[data-gd-pick]'); if (t) pickGadget(t.dataset.gdPick);
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('gd-edit')) setGdEdit(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('gd-edit')) setGdEdit(false);
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-gd-pick]')) { e.preventDefault(); e.target.click(); }
+  });
 
-  // Opciones › Temas: gadgets y qué se ve
+  // Opciones › Temas: galería de gadgets y qué se ve
   function renderWorkspace() {
     const box = $('#mine-ws'); if (!box) return;
-    const count = (t) => gadgets.filter((g) => g.t === t).length;
-    box.innerHTML = '<h3>Gadgets</h3><p class="hint">Sumá cositas a tu escritorio y acomodalas arrastrando, como en un escritorio de verdad.</p>'
-      + '<div class="mine-opts gd-add-opts">' + Object.entries(GD).map(([t, [ic, n]]) => '<button class="chip-sm' + (count(t) ? ' on' : '') + '" data-ws-add="' + t + '">' + ic + ' ' + n + (count(t) ? ' · ' + count(t) : '') + '</button>').join('') + '</div>'
-      + '<div class="ws-acts"><button class="ghost sm" data-ws-edit>✋ Acomodar en pantalla</button>' + (gadgets.length ? '<button class="link" data-ws-clear>Quitar todos</button>' : '') + '</div>'
+    box.innerHTML = '<h3>Gadgets</h3><p class="hint">Elegí los que quieras tener en tu escritorio. Tocá uno para ponerlo o sacarlo, y después acomodalos arrastrando.</p>'
+      + galleryHtml(false)
+      + '<div class="ws-acts"><button class="add sm" data-ws-edit>✋ Acomodar en pantalla</button>' + (gadgets.length ? '<button class="link" data-ws-clear>Quitar todos</button>' : '') + '</div>'
       + '<h3>Qué se ve en pantalla</h3><p class="hint">Elegí qué querés tener a la vista en la pantalla normal y en el modo zen.</p>'
       + '<div class="show-grid" role="group" aria-label="Qué se ve en pantalla"><span></span><b>Normal</b><b>Zen</b>'
       + SHOW_ITEMS.map(([k, n]) => '<span>' + n + '</span>' + ['n', 'z'].map((m) => '<button class="sw' + (showOf(m, k) ? ' on' : '') + '" data-show="' + m + ':' + k + '" role="switch" aria-checked="' + showOf(m, k) + '" aria-label="' + n + ' en modo ' + (m === 'n' ? 'normal' : 'zen') + '"><i></i></button>').join('')).join('')
       + '</div>';
   }
   $('#mine-ws')?.addEventListener('click', (e) => {
-    const a = e.target.closest('[data-ws-add]'); if (a) { addGadget(a.dataset.wsAdd); setGdEdit(true); return; }
+    const p = e.target.closest('[data-gd-pick]'); if (p) { pickGadget(p.dataset.gdPick); return; }
     if (e.target.closest('[data-ws-edit]')) { setGdEdit(true); return; }
     if (e.target.closest('[data-ws-clear]')) { gadgets = []; saveGd(); renderGadgets(); renderWorkspace(); return; }
     const sw = e.target.closest('[data-show]');
@@ -3079,7 +3156,7 @@
       store.set('settings', settings); applyShow(); renderWorkspace();
     }
   });
-  applyShow(); renderNixie(); renderGadgets(); renderWorkspace();
+  applyShow(); renderNixie(); renderMeter(); renderGadgets(); renderWorkspace();
   fillForm(); renderPresets(); renderSkins(); renderSounds(); renderNotes(); renderSubjects(); renderStats(); render();
   if (saved.endAt) {
     if (saved.endAt > Date.now()) { remaining = saved.endAt - Date.now(); start(); }

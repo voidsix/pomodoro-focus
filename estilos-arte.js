@@ -149,6 +149,26 @@ const MOTION = {
     return s; }
 };
 
+function traces() {
+  seed = 71; const out = [];
+  for (let i = 0; i < 18; i++) {
+    let x = R(rnd() * 400), y = R(rnd() * 800); let d = `M${x},${y}`;
+    for (let k = 0; k < 4; k++) {
+      if (k % 2) x = R(Math.max(0, Math.min(400, x + (rnd() - 0.5) * 220))); else y = R(Math.max(0, Math.min(800, y + (rnd() - 0.5) * 300)));
+      d += ` L${x},${y}`;
+    }
+    out.push([d, x, y]);
+  }
+  return out;
+}
+BG.tubos = () => traces().map(([d, x, y]) => `<path class="bt" d="${d}"/><circle class="bt-pad" cx="${x}" cy="${y}" r="3.2"/>`).join('');
+MOTION.tubos = () => {
+  let s = '<defs><radialGradient id="bk"><stop offset="0" stop-color="#ffab5c" stop-opacity=".55"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs>';
+  s += traces().map(([d], i) => `<path class="mo-pulse" d="${d}" style="animation-delay:${R(-i * 1.3)}s;animation-duration:${R(6 + (i % 5))}s"/>`).join('');
+  seed = 73;
+  for (let i = 0; i < 16; i++) s += `<circle class="mo-bokeh" cx="${R(rnd() * 400)}" cy="${R(rnd() * 800)}" r="${R(12 + rnd() * 34)}" style="animation-delay:${R(-rnd() * 6)}s;animation-duration:${R(4 + rnd() * 5)}s"/>`;
+  return s;
+};
 function build(tag, cls, viewBox, inner) {
   const el = document.createElementNS(NS, 'svg');
   el.setAttribute('class', cls); el.setAttribute('viewBox', viewBox); el.setAttribute('aria-hidden', 'true');
