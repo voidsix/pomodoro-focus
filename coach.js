@@ -90,7 +90,7 @@ async function fetchCoachSteps(block) {
   return localSteps(block.reason, block.detail.topicName || block.detail.task);
 }
 
-function showCoach(block) {
+function showCoach(block, auto = false) {
   if (document.querySelector('.coach') || document.querySelector('.rate')) return;
   lastShown = Date.now();
   store.set('coach-at', lastShown);
@@ -110,6 +110,8 @@ function showCoach(block) {
     <div class="coach-body" hidden></div>`;
   document.body.appendChild(box);
   requestAnimationFrame(() => box.classList.add('on'));
+  // Pedido a mano (botón «Me trabé»): va directo a los 3 pasos
+  if (auto) setTimeout(() => box.querySelector('[data-coach="ai"]')?.click(), 0);
 
   const close = () => { box.classList.remove('on'); setTimeout(() => box.remove(), 350); };
   const autoClose = setTimeout(() => { if (box.isConnected) close(); }, 90000);
@@ -148,6 +150,11 @@ function showCoach(block) {
 window.addEventListener('foco:signal', (e) => {
   const sig = e.detail;
   if (!sig || !sig.type) return;
+  if (sig.type === 'ask') {
+    const what = sig.topicName || sig.task;
+    showCoach({ reason: 'pidió ayuda para arrancar', title: what ? `Vamos a destrabar "${what}"` : 'Vamos a destrabarte', detail: sig }, true);
+    return;
+  }
   events.push({ ...sig, ts: Date.now() });
   if (events.length > 30) events.splice(0, events.length - 30);
   const block = detectBlock(sig);

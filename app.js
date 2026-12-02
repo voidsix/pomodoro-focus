@@ -983,6 +983,8 @@
       detail: { type, subject: s ? s.name : '', subjectId: currentSub, task: el.task.value.trim(), ...extra }
     }));
   }
+  // Botón «Me trabé»: abre el asistente a pedido, con la materia y el tema de ahora
+  $('#coach-btn')?.addEventListener('click', () => { const tp = curTopic && findTopic(curTopic).t; emitSignal('ask', tp ? { topicName: tp.name } : {}); });
   window.addEventListener('foco:coach-apply', (e) => {
     const { preset, taskText } = e.detail || {};
     if (preset === 'suave') {

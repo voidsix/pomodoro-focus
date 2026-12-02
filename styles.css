@@ -2196,3 +2196,10 @@ body.gd-edit .gadgets { background: repeating-linear-gradient(0deg, transparent 
   .review-row:has(.rv-grip) { grid-template-columns: auto auto minmax(0, 1fr) auto; }
   .rv-move { display: none; }
 }
+
+/* ---------- Botón «Me trabé · ayuda con IA» ---------- */
+.coach-pill { justify-self: center; display: inline-flex; align-items: center; gap: 8px; margin: 2px auto 0; min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .2s, border-color .2s, transform .2s var(--ease); }
+.coach-pill:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
+.coach-pill:active { transform: scale(.97); }
+.coach-pill svg { width: 16px; height: 16px; fill: var(--accent); flex: none; }
+body.zen .coach-pill { display: none; }
